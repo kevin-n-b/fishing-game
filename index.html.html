@@ -1,0 +1,3248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>晴湖垂钓 · 拟真直感第一视角</title>
+  <style>
+    :root {
+      --glass-bg: rgba(15, 23, 42, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.24);
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --accent: #0284c7;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.28);
+      --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #082f49;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: var(--text-main);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-sm);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .pill-btn {
+      cursor: pointer;
+    }
+
+    .pill-btn:hover {
+      background: rgba(15, 23, 42, 0.8);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .pill-btn.off {
+      background: rgba(30, 41, 59, 0.48);
+      color: rgba(248, 250, 252, 0.65);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .pill .val {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .coin-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fde047, #d97706);
+      color: #451a03;
+      font-size: 10.5px;
+      font-weight: 900;
+    }
+
+    /* Active Loadout & Scene Info (Bottom Left) */
+    .loadout-badge {
+      position: absolute;
+      left: 12px;
+      bottom: 14px;
+      max-width: 256px;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      color: #f1f5f9;
+      font-size: 11px;
+      line-height: 1.5;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      z-index: 10;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .loadout-badge:hover {
+      background: rgba(15, 23, 42, 0.78);
+      transform: translateY(-1px);
+    }
+
+    .loadout-badge .lb-title {
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .loadout-badge .lb-row {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: rgba(241, 245, 249, 0.9);
+    }
+
+    /* Bottom Action & Reeling Panel */
+    .hud-bottom {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .reel-panel {
+      width: min(355px, 90vw);
+      padding: 11px 14px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: var(--shadow-lg);
+      color: #f8fafc;
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .reel-panel.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .reel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 7px;
+      font-weight: 700;
+    }
+
+    .fish-mood {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .fish-mood.rest {
+      background: rgba(16, 185, 129, 0.24);
+      color: #6ee7b7;
+      border: 1px solid rgba(110, 231, 183, 0.45);
+    }
+
+    .fish-mood.fight {
+      background: rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      border: 1px solid rgba(252, 165, 165, 0.55);
+      animation: pulseBadge 0.42s infinite alternate;
+    }
+
+    @keyframes pulseBadge {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .bar-row {
+      margin-bottom: 6px;
+    }
+
+    .bar-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: rgba(241, 245, 249, 0.88);
+      margin-bottom: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.05s linear;
+    }
+
+    .bar-fill.progress {
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+    }
+
+    .bar-fill.tension {
+      background: linear-gradient(90deg, #22c55e, #facc15 58%, #ef4444 90%);
+    }
+
+    .danger-mark {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 15%;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .action-btn {
+      min-width: 172px;
+      padding: 13px 26px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      box-shadow: 0 10px 26px rgba(2, 132, 199, 0.45);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .action-btn:active, .action-btn.pressing {
+      transform: translateY(1px) scale(0.96);
+    }
+
+    .action-btn.bite {
+      background: linear-gradient(135deg, #f59e0b, #dc2626);
+      box-shadow: 0 10px 30px rgba(220, 38, 38, 0.56);
+      animation: pulseBtn 0.34s infinite alternate;
+    }
+
+    .action-btn.reel {
+      background: linear-gradient(135deg, #10b981, #047857);
+      box-shadow: 0 10px 25px rgba(5, 150, 105, 0.45);
+    }
+
+    .action-btn.waiting {
+      background: linear-gradient(135deg, #475569, #334155);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.32);
+    }
+
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .hint-text {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.54);
+      color: rgba(255, 255, 255, 0.94);
+      font-size: 12px;
+      font-weight: 500;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      text-align: center;
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 35;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Overlay & Modals */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .card {
+      width: min(510px, 95vw);
+      max-height: 86dvh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+      transform: scale(0.96) translateY(8px);
+      transition: transform 0.22s ease;
+    }
+
+    .overlay.show .card {
+      transform: scale(1) translateY(0);
+    }
+
+    .card-header {
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e2e8f0;
+      background: linear-gradient(180deg, #f8fafc, #ffffff);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      background: #cbd5e1;
+    }
+
+    .card-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 10px 20px 0;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .tabs.scenes {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .tab-btn {
+      padding: 9px 6px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      color: #0284c7;
+      border-bottom-color: #0284c7;
+    }
+
+    /* Start Screen */
+    .start-card {
+      text-align: center;
+      padding: 28px 24px;
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .start-title {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      background: linear-gradient(135deg, #0c4a6e, #0d9488);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .start-sub {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      color: #475569;
+      line-height: 1.6;
+    }
+
+    .start-tips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tip-box {
+      padding: 10px 7px;
+      border-radius: 14px;
+      background: #f1f5f9;
+      font-size: 11.5px;
+      color: #334155;
+      line-height: 1.45;
+    }
+
+    .tip-box strong {
+      display: block;
+      font-size: 12.5px;
+      color: #0284c7;
+      margin-bottom: 2px;
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 22px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.36);
+    }
+
+    /* Catch Modal */
+    .catch-card {
+      text-align: center;
+      padding: 22px 22px;
+    }
+
+    .catch-preview {
+      width: 100%;
+      height: 128px;
+      border-radius: 18px;
+      background: radial-gradient(circle at 50% 45%, #e0f2fe, #bae6fd 65%, #7dd3fc);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .record-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .rarity-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .r-common { background: #e2e8f0; color: #334155; }
+    .r-rare { background: #dbeafe; color: #1d4ed8; }
+    .r-epic { background: #f3e8ff; color: #7e22ce; }
+    .r-legendary { background: #fef3c7; color: #b45309; }
+
+    .catch-name {
+      margin: 0 0 4px;
+      font-size: 24px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .catch-habit {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      color: #475569;
+      line-height: 1.5;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .catch-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      padding: 9px 6px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .stat-box .lbl {
+      font-size: 10.5px;
+      color: #64748b;
+      margin-bottom: 2px;
+    }
+
+    .stat-box .num {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Scene Cards */
+    .scene-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scene-card {
+      padding: 13px 15px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .scene-card:hover {
+      border-color: #7dd3fc;
+    }
+
+    .scene-card.active {
+      border-color: #0284c7;
+      background: #f0f9ff;
+    }
+
+    .scene-info h4 {
+      margin: 0 0 3px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .scene-info p {
+      margin: 0 0 6px;
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.45;
+    }
+
+    /* Logbook Grid */
+    .log-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .log-item {
+      padding: 10px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+    }
+
+    .log-item.locked {
+      opacity: 0.62;
+      background: #f1f5f9;
+    }
+
+    .log-thumb {
+      width: 100%;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .log-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .log-habit {
+      font-size: 10.5px;
+      color: #64748b;
+      line-height: 1.35;
+    }
+
+    .log-meta {
+      font-size: 11px;
+      color: #0f172a;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Gear Cards */
+    .gear-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .gear-item {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .gear-item.equipped {
+      border-color: #0284c7;
+      background: #f0f9ff;
+    }
+
+    .gear-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .gear-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .gear-name {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .gear-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .gear-tag.on {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .gear-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .spec-chip {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .gear-desc {
+      font-size: 12px;
+      color: #64748b;
+      margin: 0;
+    }
+
+    .gear-btn {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: none;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .gear-btn.buy {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+    }
+
+    .gear-btn.buy:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .gear-btn.equip {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .gear-btn.equipped {
+      background: #dcfce7;
+      color: #15803d;
+      cursor: default;
+    }
+
+    @media (max-width: 780px) {
+      .loadout-badge { display: none; }
+    }
+
+    @media (max-width: 560px) {
+      .pill { padding: 5px 8px; font-size: 11.5px; gap: 4px; }
+      .hide-xs { display: none; }
+      .action-btn { min-width: 150px; padding: 12px 20px; font-size: 14px; }
+      .start-tips { grid-template-columns: 1fr; }
+      .tabs { padding: 8px 12px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="hud-top">
+      <div class="hud-group">
+        <div class="pill" title="当前金币">
+          <span class="coin-dot">¥</span>
+          <span class="val" id="coinVal">0</span>
+        </div>
+        <div class="pill" title="已钓数量">
+          <span>🐟</span>
+          <span class="val" id="catchCountVal">0</span>
+        </div>
+        <div class="pill" id="distPill" style="display:none;" title="距岸距离">
+          <span>📏</span>
+          <span class="val" id="distVal">0.0m</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="pill pill-btn" id="sceneBtn" title="切换钓场">
+          <span id="sceneIcon">🏞️</span>
+          <span id="sceneLabel">静水湖湾</span>
+        </button>
+        <button class="pill pill-btn" id="tipToggleBtn" title="显示或隐藏咬钩感叹号提示">
+          <span id="tipToggleIcon">❗</span>
+          <span class="hide-xs" id="tipToggleLabel">! 提示</span>
+        </button>
+        <button class="pill pill-btn" id="hintToggleBtn" title="显示或隐藏距离与泄力张力面板">
+          <span id="hintToggleIcon">📊</span>
+          <span class="hide-xs" id="hintToggleLabel">距离/泄力</span>
+        </button>
+        <button class="pill pill-btn" id="moodBtn" title="切换天色">
+          <span id="moodIcon">☀️</span>
+          <span class="hide-xs" id="moodLabel">晴朗</span>
+        </button>
+        <button class="pill pill-btn" id="muteBtn" title="声音开关">
+          <span id="muteIcon">🔊</span>
+        </button>
+        <button class="pill pill-btn" id="logBtn" title="真实鱼类图鉴">
+          <span>📖</span>
+          <span class="hide-xs">图鉴</span>
+          <span class="val" id="logProgress">0/13</span>
+        </button>
+        <button class="pill pill-btn" id="shopBtn" title="渔具与拟饵">
+          <span>🎣</span>
+          <span class="hide-xs">装备</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom-left Current Gear Info -->
+    <div class="loadout-badge" id="loadoutBadge" title="点击打开装备库">
+      <div class="lb-title">
+        <span>当前搭配（无漂直感）</span>
+        <span style="font-size:10px;opacity:0.85;">切换 ▸</span>
+      </div>
+      <div class="lb-row" id="lbRod">竿：--</div>
+      <div class="lb-row" id="lbReelLine">轮/线：--</div>
+      <div class="lb-row" id="lbBait">饵：--</div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Bottom HUD -->
+    <div class="hud-bottom">
+      <div class="reel-panel" id="reelPanel">
+        <div class="reel-header">
+          <span id="reelTargetLabel">正在控线遛鱼...</span>
+          <span class="fish-mood rest" id="fishMoodBadge">疲惫中 · 可收线</span>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">
+            <span>距岸距离 / 收线进度</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill progress" id="progressBar"></div>
+          </div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">
+            <span>鱼线张力（泄力保护）</span>
+            <span id="tensionPct">0%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill tension" id="tensionBar"></div>
+            <div class="danger-mark"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button class="action-btn" id="actionBtn">按住蓄力抛竿</button>
+      </div>
+      <div class="hint-text" id="hintText">观察红橙色竿梢：轻抖为试探，大幅下压震颤即为上钩！</div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div class="overlay show" id="startOverlay">
+      <div class="card start-card">
+        <h1 class="start-title">晴湖垂钓 · 拟真直感版</h1>
+        <p class="start-sub">取消浮漂，回归真实的<strong>看竿梢手感作钓</strong>。<br/>三大自然钓场、13种真实鱼类习性与全套实拍参数渔具。</p>
+        <div class="start-tips">
+          <div class="tip-box">
+            <strong>1. 无漂直感</strong>
+            鱼线直入水中，紧盯荧光红橙色竿梢的摆幅
+          </div>
+          <div class="tip-box">
+            <strong>2. 辨别鱼口</strong>
+            轻点轻抖是试探，猛然大幅弯弓即是真咬口
+          </div>
+          <div class="tip-box">
+            <strong>3. 拟真习性</strong>
+            可关闭顶部「!」提示，按鱼类习惯搭配钓场与饵料
+          </div>
+        </div>
+        <button class="primary-btn" id="startBtn">进入钓场</button>
+      </div>
+    </div>
+
+    <!-- Catch Overlay -->
+    <div class="overlay" id="catchOverlay">
+      <div class="card catch-card">
+        <div class="catch-preview">
+          <canvas id="catchPreviewCanvas" width="320" height="120"></canvas>
+          <span class="record-badge" id="recordBadge" style="display:none;">新纪录!</span>
+        </div>
+        <span class="rarity-pill r-common" id="catchRarity">普通</span>
+        <h2 class="catch-name" id="catchName">鲫鱼</h2>
+        <div class="catch-habit" id="catchHabit">习性说明...</div>
+        <div class="catch-stats">
+          <div class="stat-box">
+            <div class="lbl">实测体重</div>
+            <div class="num" id="catchWeight">0.8 kg</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">栖息钓场</div>
+            <div class="num" id="catchScene" style="font-size:13px;">静水湖湾</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">获得金币</div>
+            <div class="num" id="catchCoins" style="color:#d97706;">+18</div>
+          </div>
+        </div>
+        <button class="primary-btn" id="continueBtn">继续抛竿</button>
+      </div>
+    </div>
+
+    <!-- Scene Switcher Overlay -->
+    <div class="overlay" id="sceneOverlay">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">🏞️ 选择自然钓场</h3>
+          <button class="close-btn" id="closeSceneBtn" aria-label="关闭">&times;</button>
+        </div>
+        <div class="card-body">
+          <div class="scene-list" id="sceneList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logbook Overlay -->
+    <div class="overlay" id="logOverlay">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📖 真实鱼类图鉴 <span id="logHeaderCount" style="font-size:13px;color:#64748b;font-weight:700;">0/13</span></h3>
+          <button class="close-btn" id="closeLogBtn" aria-label="关闭">&times;</button>
+        </div>
+        <div class="tabs scenes" id="logTabs">
+          <button class="tab-btn active" data-scene="lake">静水湖湾</button>
+          <button class="tab-btn" data-scene="river">山地急流</button>
+          <button class="tab-btn" data-scene="coast">近海礁岩</button>
+        </div>
+        <div class="card-body">
+          <div class="log-grid" id="logGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gear Shop Overlay -->
+    <div class="overlay" id="shopOverlay">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">🎣 装备库与饵料参数</h3>
+          <button class="close-btn" id="closeShopBtn" aria-label="关闭">&times;</button>
+        </div>
+        <div class="tabs" id="gearTabs">
+          <button class="tab-btn active" data-tab="rod">鱼竿</button>
+          <button class="tab-btn" data-tab="reel">纺车轮</button>
+          <button class="tab-btn" data-tab="line">鱼线</button>
+          <button class="tab-btn" data-tab="bait">饵料</button>
+        </div>
+        <div class="card-body">
+          <div class="gear-list" id="gearList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ---------- Scenes ----------
+      const SCENES = [
+        {
+          id: 'lake',
+          name: '静水湖湾',
+          icon: '🏞️',
+          desc: '水面平静、岸边多芦苇水草，鱼口从轻柔试探到重物深潜兼备。',
+          speciesHint: '鲫鱼 / 鲤鱼 / 草鱼 / 大口黑鲈 / 青鱼',
+          envPalette: {
+            morning: { sky: ['#1e3a8a', '#60a5fa', '#fed7aa'], mtn1: '#64748b', mtn2: '#475569', shore: '#1e3a5f', waterFar: '#93c5fd', waterMid: '#0369a1', waterNear: '#0c4a6e', glint: 'rgba(255,247,237,0.5)' },
+            day:     { sky: ['#0369a1', '#38bdf8', '#e0f2fe'], mtn1: '#64748b', mtn2: '#334155', shore: '#115e59', waterFar: '#bae6fd', waterMid: '#0284c7', waterNear: '#082f49', glint: 'rgba(255,255,255,0.55)' },
+            sunset:  { sky: ['#1e1b4b', '#9d174d', '#fb923c'], mtn1: '#4c1d95', mtn2: '#3b0764', shore: '#1f2937', waterFar: '#fdba74', waterMid: '#701a75', waterNear: '#0f172a', glint: 'rgba(254,215,170,0.52)' }
+          },
+          flowSpeed: 0.9,
+          dockStyle: 'wood'
+        },
+        {
+          id: 'river',
+          name: '山地急流',
+          icon: '⛰️',
+          desc: '清澈冰凉的高山砾石溪流，水流急促，鱼类普遍爆发力强、跃水频繁。',
+          speciesHint: '马口鱼 / 虹鳟鱼 / 细鳞鲑 / 军鱼(倒刺鲃)',
+          envPalette: {
+            morning: { sky: ['#1e293b', '#38bdf8', '#fef3c7'], mtn1: '#334155', mtn2: '#1e293b', shore: '#14532d', waterFar: '#a5f3fc', waterMid: '#0e7490', waterNear: '#164e63', glint: 'rgba(255,255,255,0.5)' },
+            day:     { sky: ['#0284c7', '#7dd3fc', '#f0f9ff'], mtn1: '#475569', mtn2: '#1e3a2f', shore: '#15803d', waterFar: '#cffafe', waterMid: '#0891b2', waterNear: '#115e59', glint: 'rgba(255,255,255,0.62)' },
+            sunset:  { sky: ['#312e81', '#be185d', '#fdba74'], mtn1: '#3f3f46', mtn2: '#27272a', shore: '#1e293b', waterFar: '#fed7aa', waterMid: '#0f766e', waterNear: '#134e4a', glint: 'rgba(254,215,170,0.5)' }
+          },
+          flowSpeed: 2.35,
+          dockStyle: 'rock'
+        },
+        {
+          id: 'coast',
+          name: '近海礁岩',
+          icon: '🌊',
+          desc: '开阔的近海礁石岸边，涌浪明显、海水深邃，常需远投搜寻掠食海鱼。',
+          speciesHint: '竹荚鱼 / 黑鲷 / 真鲷 / 花鲈(海鲈)',
+          envPalette: {
+            morning: { sky: ['#0f172a', '#2563eb', '#fed7aa'], mtn1: '#475569', mtn2: '#334155', shore: '#334155', waterFar: '#93c5fd', waterMid: '#1d4ed8', waterNear: '#0f172a', glint: 'rgba(255,247,237,0.55)' },
+            day:     { sky: ['#075985', '#38bdf8', '#e0f2fe'], mtn1: '#64748b', mtn2: '#475569', shore: '#475569', waterFar: '#7dd3fc', waterMid: '#0369a1', waterNear: '#0c2d48', glint: 'rgba(255,255,255,0.66)' },
+            sunset:  { sky: ['#172554', '#7c2d12', '#fb923c'], mtn1: '#334155', mtn2: '#1e293b', shore: '#1e293b', waterFar: '#fdba74', waterMid: '#1e3a8a', waterNear: '#0f172a', glint: 'rgba(253,186,116,0.6)' }
+          },
+          flowSpeed: 1.55,
+          dockStyle: 'reef'
+        }
+      ];
+
+      // ---------- Real Fishing Gear Catalog ----------
+      const GEAR = {
+        rod: [
+          {
+            id: 'rod_ul', name: '1.8m 玻纤手海竿', cost: 0,
+            length: '1.8m', action: 'UL 超软调', material: '碳玻复合',
+            maxLoadKg: 2.5, guideType: '普通瓷环',
+            castBoost: 0.9, tensionResist: 1.0, flexFactor: 1.4,
+            blankColor: '#27272a', wrapColor: '#94a3b8', gripType: 'eva',
+            desc: '软调竿梢反应非常夸张，小鱼轻啄也能看清，适合入门。'
+          },
+          {
+            id: 'rod_l', name: '2.1m 溪流高敏碳素竿', cost: 90,
+            length: '2.1m', action: 'L 软调', material: '24T 高碳素',
+            maxLoadKg: 5.0, guideType: 'Fuji O导环',
+            castBoost: 1.08, tensionResist: 0.86, flexFactor: 1.22,
+            blankColor: '#1e3a5f', wrapColor: '#38bdf8', gripType: 'cork',
+            desc: '高敏实心碳梢搭配软木握把，细微试探鱼口传导极佳。'
+          },
+          {
+            id: 'rod_m', name: '2.4m 泛用快调路亚竿', cost: 220,
+            length: '2.4m', action: 'M 中硬调', material: '30T 交叉碳布',
+            maxLoadKg: 9.0, guideType: 'Fuji A导环',
+            castBoost: 1.24, tensionResist: 0.72, flexFactor: 1.0,
+            blankColor: '#1e1b4b', wrapColor: '#a78bfa', gripType: 'cork',
+            desc: '湖泊、急流、近海通吃的主力竿型，腰力足、控鱼稳。'
+          },
+          {
+            id: 'rod_mh', name: '2.7m 大物远投矶/路亚竿', cost: 460,
+            length: '2.7m', action: 'MH 硬调', material: '40T 螺旋高碳',
+            maxLoadKg: 16.0, guideType: 'Fuji K防缠环',
+            castBoost: 1.42, tensionResist: 0.58, flexFactor: 0.84,
+            blankColor: '#451a03', wrapColor: '#fbbf24', gripType: 'cork',
+            desc: '强悍腰力专为青鱼、军鱼与海鲈等大型鱼种设计。'
+          }
+        ],
+        reel: [
+          {
+            id: 'reel_2000', name: '2000型 入门纺车轮', cost: 0,
+            ratio: '5.0:1', dragKg: 3.0, bearings: '3+1 轴承', weight: '215g',
+            reelSpeed: 1.0, coolSpeed: 1.0, bodyColor: '#64748b', spoolColor: '#cbd5e1',
+            desc: '结构皮实，适合近岸作钓中小型鱼。'
+          },
+          {
+            id: 'reel_2500s', name: '2500S型 浅线杯轮', cost: 85,
+            ratio: '5.2:1', dragKg: 5.0, bearings: '5+1 轴承', weight: '198g',
+            reelSpeed: 1.16, coolSpeed: 1.18, bodyColor: '#1e293b', spoolColor: '#38bdf8',
+            desc: '浅线杯出线阻力小，溪流轻饵抛投顺畅。'
+          },
+          {
+            id: 'reel_3000', name: '3000XG型 高速纺车轮', cost: 210,
+            ratio: '6.2:1', dragKg: 8.0, bearings: '7+1 密封轴承', weight: '225g',
+            reelSpeed: 1.32, coolSpeed: 1.35, bodyColor: '#0f172a', spoolColor: '#a855f7',
+            desc: '防腐密封轴承与碳纤泄力片，兼顾淡水与近海。'
+          },
+          {
+            id: 'reel_4000', name: '4000XG型 强力大物轮', cost: 430,
+            ratio: '6.4:1', dragKg: 12.0, bearings: '9+1 不锈钢轴承', weight: '268g',
+            reelSpeed: 1.48, coolSpeed: 1.55, bodyColor: '#18181b', spoolColor: '#f59e0b',
+            desc: '全金属机身与超大线性泄力，轻松化解深水暴冲。'
+          }
+        ],
+        line: [
+          {
+            id: 'line_nylon3', name: '3.0号 尼龙主线', cost: 0,
+            diameter: '0.285mm', testKg: 4.2, type: '尼龙单丝',
+            snapTolerance: 0.45, tensionRelief: 1.0, color: 'rgba(226, 232, 240, 0.85)',
+            desc: '具备一定延展性，能缓冲鱼的瞬间冲撞。'
+          },
+          {
+            id: 'line_pe10', name: '1.0号 4编PE线', cost: 70,
+            diameter: '0.165mm', testKg: 6.8, type: '高强编织线',
+            snapTolerance: 0.58, tensionRelief: 1.12, color: 'rgba(134, 239, 172, 0.92)',
+            desc: '几乎零延展，轻微试探鱼口也能直接传到竿梢。'
+          },
+          {
+            id: 'line_pe15', name: '1.5号 8编PE线', cost: 185,
+            diameter: '0.205mm', testKg: 10.5, type: '8编圆润PE',
+            snapTolerance: 0.72, tensionRelief: 1.24, color: 'rgba(125, 211, 252, 0.92)',
+            desc: '线体更圆润顺滑，兼顾远投与切水性能。'
+          },
+          {
+            id: 'line_pe25', name: '2.5号 PE + 碳素前导', cost: 380,
+            diameter: '0.260mm', testKg: 16.8, type: 'PE+氟碳前导',
+            snapTolerance: 0.96, tensionRelief: 1.4, color: 'rgba(253, 224, 71, 0.92)',
+            desc: '防礁石磨蹭与鱼齿切断，近海与巨物必备。'
+          }
+        ],
+        bait: [
+          {
+            id: 'bait_worm', name: '活蚯蚓 / 沙蚕', cost: 0,
+            baitType: '天然活饵', depth: '全水层', target: '鲫鱼 / 鲤鱼 / 黑鲷',
+            waitCut: 0, rarityBoost: 0, lureColor: '#fb7185', lureKind: 'worm',
+            desc: '最经典的万能活饵，水下自然蠕动，泛用性极高。'
+          },
+          {
+            id: 'bait_grain', name: '发酵玉米 / 螺蛳饵', cost: 50,
+            baitType: '素/螺沉底饵', depth: '底栖层', target: '草鱼 / 鲤鱼 / 青鱼',
+            waitCut: 0.45, rarityBoost: 0.22, lureColor: '#facc15', lureKind: 'grain',
+            desc: '针对草食与螺食性大鱼，沉底守候中鱼概率显著上升。'
+          },
+          {
+            id: 'bait_minnow', name: '沉水米诺 90mm', cost: 115,
+            baitType: '硬饵拟饵', depth: '0.8–2.0m', target: '大口黑鲈 / 虹鳟 / 花鲈',
+            waitCut: 0.8, rarityBoost: 0.36, lureColor: '#38bdf8', lureKind: 'minnow',
+            desc: '模拟受伤小鱼泳姿，极易诱发掠食性鱼类凶猛截口。'
+          },
+          {
+            id: 'bait_spoon', name: '金属旋转亮片 12g', cost: 225,
+            baitType: '金属拟饵', depth: '1.2–3.5m', target: '马口鱼 / 细鳞鲑 / 竹荚鱼',
+            waitCut: 1.05, rarityBoost: 0.52, lureColor: '#e2e8f0', lureKind: 'spoon',
+            desc: '急流与海域反光明显，强震动吸引远处游鱼攻击。'
+          },
+          {
+            id: 'bait_jig', name: '铁板 / 铅头钩软虫 20g', cost: 360,
+            baitType: '深水拟饵', depth: '2.5–6.0m', target: '军鱼 / 真鲷 / 青鱼',
+            waitCut: 1.3, rarityBoost: 0.72, lureColor: '#f59e0b', lureKind: 'jig',
+            desc: '抗流性极佳直达深水结构区，专攻稀有大型个体。'
+          }
+        ]
+      };
+
+      // ---------- 13 Authentic Real-World Fish Species ----------
+      const RARITY_META = {
+        common:    { label: '常见', cls: 'r-common',    color: '#64748b' },
+        rare:      { label: '少见', cls: 'r-rare',      color: '#2563eb' },
+        epic:      { label: '稀少', cls: 'r-epic',      color: '#9333ea' },
+        legendary: { label: '巨物', cls: 'r-legendary', color: '#d97706' }
+      };
+
+      const SPECIES = [
+        // --- 静水湖湾 (lake) ---
+        {
+          id: 'crucian', scene: 'lake', name: '鲫鱼', rarity: 'common',
+          habit: '浅滩底层群居杂食，咬口轻柔试探（竿梢连续轻微点抖），中鱼后拉力温和均匀。',
+          minW: 0.25, maxW: 1.3, baseCoins: 18,
+          nibbles: [2, 3], nibbleAmp: 11, biteAmp: 34, biteWindow: 2.2,
+          fightPower: 0.56, fightDur: [0.6, 0.9], restDur: [1.4, 2.0], breachChance: 0.05,
+          prefBaits: ['bait_worm', 'bait_grain'],
+          bodyColor: '#9ca3af', bellyColor: '#f3f4f6', finColor: '#d1d5db',
+          accentColor: '#6b7280', pattern: 'scales', shape: 'tall', size: 23
+        },
+        {
+          id: 'carp', scene: 'lake', name: '鲤鱼', rarity: 'common',
+          habit: '底栖杂食性强，进食前常拱饵（竿梢慢节奏轻压），确认吞钩后猛然俯冲。',
+          minW: 1.2, maxW: 5.8, baseCoins: 34,
+          nibbles: [1, 3], nibbleAmp: 14, biteAmp: 46, biteWindow: 2.0,
+          fightPower: 0.85, fightDur: [0.9, 1.4], restDur: [1.2, 1.8], breachChance: 0.12,
+          prefBaits: ['bait_grain', 'bait_worm'],
+          bodyColor: '#b45309', bellyColor: '#fde68a', finColor: '#ea580c',
+          accentColor: '#78350f', pattern: 'scales', shape: 'wide', size: 29
+        },
+        {
+          id: 'grass_carp', scene: 'lake', name: '草鱼', rarity: 'rare',
+          habit: '喜近水草层游弋，先沉稳拖线后突然爆发长距离深冲，非常考验泄力控制。',
+          minW: 2.5, maxW: 9.5, baseCoins: 62,
+          nibbles: [1, 2], nibbleAmp: 15, biteAmp: 54, biteWindow: 1.9,
+          fightPower: 1.05, fightDur: [1.2, 1.8], restDur: [1.1, 1.7], breachChance: 0.25,
+          prefBaits: ['bait_grain'],
+          bodyColor: '#65a30d', bellyColor: '#ecfccb', finColor: '#4d7c0f',
+          accentColor: '#365314', pattern: 'scales', shape: 'slim', size: 34
+        },
+        {
+          id: 'largemouth_bass', scene: 'lake', name: '大口黑鲈', rarity: 'rare',
+          habit: '典型伏击型掠食鱼，几乎无试探直接凶猛截口，中鱼后常跃出水面剧烈洗鳃！',
+          minW: 1.0, maxW: 4.8, baseCoins: 68,
+          nibbles: [0, 1], nibbleAmp: 16, biteAmp: 58, biteWindow: 1.7,
+          fightPower: 1.02, fightDur: [0.9, 1.5], restDur: [0.9, 1.4], breachChance: 0.82,
+          prefBaits: ['bait_minnow', 'bait_spoon'],
+          bodyColor: '#4d7c0f', bellyColor: '#ecfccb', finColor: '#65a30d',
+          accentColor: '#1a2e05', pattern: 'stripe_mid', shape: 'wide', size: 30
+        },
+        {
+          id: 'black_carp', scene: 'lake', name: '青鱼', rarity: 'legendary',
+          habit: '深水区螺食性巨物，咬口沉重稳健，一旦中钩便是持续不断的大弯弓深水拉锯战。',
+          minW: 7.0, maxW: 22.0, baseCoins: 240,
+          nibbles: [1, 2], nibbleAmp: 16, biteAmp: 68, biteWindow: 2.1,
+          fightPower: 1.38, fightDur: [1.4, 2.2], restDur: [1.1, 1.6], breachChance: 0.1,
+          prefBaits: ['bait_grain', 'bait_jig'],
+          bodyColor: '#1e293b', bellyColor: '#cbd5e1', finColor: '#0f172a',
+          accentColor: '#334155', pattern: 'scales', shape: 'long', size: 42
+        },
+
+        // --- 山地急流 (river) ---
+        {
+          id: 'pale_chub', scene: 'river', name: '溪流马口鱼', rarity: 'common',
+          habit: '溪流中上层群居小型掠食鱼，追咬亮片极积极，竿梢快频率颤动。',
+          minW: 0.12, maxW: 0.55, baseCoins: 24,
+          nibbles: [0, 1], nibbleAmp: 12, biteAmp: 36, biteWindow: 1.75,
+          fightPower: 0.62, fightDur: [0.5, 0.85], restDur: [1.0, 1.5], breachChance: 0.35,
+          prefBaits: ['bait_spoon', 'bait_minnow'],
+          bodyColor: '#38bdf8', bellyColor: '#f8fafc', finColor: '#f472b6',
+          accentColor: '#1e3a8a', pattern: 'stripes', shape: 'slim', size: 22
+        },
+        {
+          id: 'rainbow_trout', scene: 'river', name: '虹鳟鱼', rarity: 'rare',
+          habit: '栖息于富氧冷水急流，攻击果断，搏鱼时高频变向冲刺并频繁跃水。',
+          minW: 1.2, maxW: 4.5, baseCoins: 76,
+          nibbles: [0, 1], nibbleAmp: 15, biteAmp: 54, biteWindow: 1.65,
+          fightPower: 1.04, fightDur: [1.0, 1.5], restDur: [0.9, 1.3], breachChance: 0.78,
+          prefBaits: ['bait_minnow', 'bait_spoon'],
+          bodyColor: '#06b6d4', bellyColor: '#ecfeff', finColor: '#f472b6',
+          accentColor: '#f43f5e', pattern: 'rainbow', shape: 'slim', size: 30
+        },
+        {
+          id: 'lenok', scene: 'river', name: '细鳞鲑', rarity: 'epic',
+          habit: '高海拔山溪冷水鱼种，警惕性高但追饵猛烈，借水流冲击力极强。',
+          minW: 1.8, maxW: 6.2, baseCoins: 138,
+          nibbles: [0, 1], nibbleAmp: 14, biteAmp: 58, biteWindow: 1.6,
+          fightPower: 1.18, fightDur: [1.1, 1.7], restDur: [0.85, 1.3], breachChance: 0.55,
+          prefBaits: ['bait_spoon', 'bait_minnow'],
+          bodyColor: '#94a3b8', bellyColor: '#f8fafc', finColor: '#fb7185',
+          accentColor: '#1e293b', pattern: 'spots', shape: 'slim', size: 33
+        },
+        {
+          id: 'jun_fish', scene: 'river', name: '中华倒刺鲃 (军鱼)', rarity: 'legendary',
+          habit: '急流石滩中的力量王者，中钩后瞬间把竿梢压成满弓，爆发力冠绝淡水溪流。',
+          minW: 3.5, maxW: 12.0, baseCoins: 265,
+          nibbles: [0, 1], nibbleAmp: 18, biteAmp: 70, biteWindow: 1.65,
+          fightPower: 1.42, fightDur: [1.3, 2.0], restDur: [0.95, 1.4], breachChance: 0.42,
+          prefBaits: ['bait_jig', 'bait_spoon'],
+          bodyColor: '#10b981', bellyColor: '#d1fae5', finColor: '#dc2626',
+          accentColor: '#065f46', pattern: 'glow', shape: 'wide', size: 38
+        },
+
+        // --- 近海礁岩 (coast) ---
+        {
+          id: 'horse_mackerel', scene: 'coast', name: '竹荚鱼', rarity: 'common',
+          habit: '近海洄游集群鱼种，咬钩干脆俐落，虽个体不大但冲刺节奏明快。',
+          minW: 0.25, maxW: 1.1, baseCoins: 28,
+          nibbles: [0, 1], nibbleAmp: 13, biteAmp: 38, biteWindow: 1.75,
+          fightPower: 0.68, fightDur: [0.6, 1.0], restDur: [1.0, 1.4], breachChance: 0.2,
+          prefBaits: ['bait_spoon', 'bait_worm'],
+          bodyColor: '#60a5fa', bellyColor: '#f1f5f9', finColor: '#3b82f6',
+          accentColor: '#1d4ed8', pattern: 'glow', shape: 'slim', size: 24
+        },
+        {
+          id: 'black_porgy', scene: 'coast', name: '黑鲷', rarity: 'rare',
+          habit: '矶钓代表鱼种，非常狡猾谨慎，常连续轻啄试探（竿梢细碎颤抖）后再猛沉。',
+          minW: 0.8, maxW: 3.4, baseCoins: 82,
+          nibbles: [2, 3], nibbleAmp: 12, biteAmp: 50, biteWindow: 1.85,
+          fightPower: 0.96, fightDur: [0.9, 1.5], restDur: [1.0, 1.5], breachChance: 0.15,
+          prefBaits: ['bait_worm', 'bait_jig'],
+          bodyColor: '#475569', bellyColor: '#e2e8f0', finColor: '#334155',
+          accentColor: '#0f172a', pattern: 'stripes', shape: 'tall', size: 29
+        },
+        {
+          id: 'red_seabream', scene: 'coast', name: '真鲷', rarity: 'epic',
+          habit: '近海礁岩底层名贵鱼种，经典的「三段式猛点竿」强力俯冲，手感极富韵律。',
+          minW: 2.0, maxW: 7.5, baseCoins: 158,
+          nibbles: [1, 2], nibbleAmp: 16, biteAmp: 60, biteWindow: 1.8,
+          fightPower: 1.22, fightDur: [1.1, 1.7], restDur: [1.0, 1.45], breachChance: 0.18,
+          prefBaits: ['bait_jig', 'bait_worm'],
+          bodyColor: '#fb7185', bellyColor: '#ffe4e6', finColor: '#e11d48',
+          accentColor: '#fef08a', pattern: 'spots', shape: 'tall', size: 34
+        },
+        {
+          id: 'sea_bass', scene: 'coast', name: '花鲈 (海鲈)', rarity: 'legendary',
+          habit: '沿岸礁区顶级掠食者，常贴近涌浪凶猛扑饵，中鱼后频繁跃水甩头试图脱钩！',
+          minW: 3.2, maxW: 11.8, baseCoins: 280,
+          nibbles: [0, 1], nibbleAmp: 18, biteAmp: 72, biteWindow: 1.6,
+          fightPower: 1.38, fightDur: [1.2, 1.9], restDur: [0.9, 1.35], breachChance: 0.85,
+          prefBaits: ['bait_minnow', 'bait_jig'],
+          bodyColor: '#cbd5e1', bellyColor: '#f8fafc', finColor: '#64748b',
+          accentColor: '#0f172a', pattern: 'spots', shape: 'slim', size: 39
+        }
+      ];
+
+      const MOODS = [
+        { id: 'morning', icon: '🌅', label: '清晨' },
+        { id: 'day',     icon: '☀️', label: '晴朗' },
+        { id: 'sunset',  icon: '🌇', label: '黄昏' }
+      ];
+
+      // ---------- Persistent State ----------
+      const STORAGE_KEY = 'sunny_lake_direct_fp_v3';
+      let save = {
+        coins: 0,
+        caughtTotal: 0,
+        sceneId: 'lake',
+        showBiteTip: true,
+        showBottomHint: true,
+        log: {},
+        owned: {
+          rod: ['rod_ul'],
+          reel: ['reel_2000'],
+          line: ['line_nylon3'],
+          bait: ['bait_worm']
+        },
+        equipped: {
+          rod: 'rod_ul',
+          reel: 'reel_2000',
+          line: 'line_nylon3',
+          bait: 'bait_worm'
+        },
+        muted: false,
+        moodIdx: 1
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          save.coins = Number(p.coins) || 0;
+          save.caughtTotal = Number(p.caughtTotal) || 0;
+          if (SCENES.some(s => s.id === p.sceneId)) save.sceneId = p.sceneId;
+          if (typeof p.showBiteTip === 'boolean') save.showBiteTip = p.showBiteTip;
+          if (typeof p.showBottomHint === 'boolean') save.showBottomHint = p.showBottomHint;
+          save.log = p.log && typeof p.log === 'object' ? p.log : {};
+          save.muted = Boolean(p.muted);
+          save.moodIdx = (Number(p.moodIdx) || 0) % MOODS.length;
+          for (const k of ['rod', 'reel', 'line', 'bait']) {
+            if (Array.isArray(p.owned?.[k]) && p.owned[k].length) save.owned[k] = p.owned[k];
+            if (p.equipped?.[k] && GEAR[k].some(g => g.id === p.equipped[k])) save.equipped[k] = p.equipped[k];
+          }
+        }
+      } catch (e) {}
+
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (e) {}
+      }
+
+      function getGear(cat) {
+        return GEAR[cat].find(g => g.id === save.equipped[cat]) || GEAR[cat][0];
+      }
+
+      function getScene() {
+        return SCENES.find(s => s.id === save.sceneId) || SCENES[0];
+      }
+
+      // ---------- Web Audio Synth ----------
+      let audioCtx = null;
+      let lastReelTick = 0;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
+
+      function playTone(freq, endFreq, dur, type = 'sine', vol = 0.14, delay = 0) {
+        if (save.muted || !audioCtx) return;
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      function playNoise(dur, f1, f2, vol = 0.15) {
+        if (save.muted || !audioCtx) return;
+        const sr = audioCtx.sampleRate;
+        const buf = audioCtx.createBuffer(1, Math.floor(sr * dur), sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.Q.value = 1.3;
+        const now = audioCtx.currentTime;
+        filt.frequency.setValueAtTime(f1, now);
+        filt.frequency.exponentialRampToValueAtTime(Math.max(80, f2), now + dur);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(filt);
+        filt.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start(now);
+      }
+
+      function vibrate(pattern) {
+        if (save.muted) return;
+        try {
+          if (typeof navigator !== 'undefined' && navigator.vibrate) {
+            navigator.vibrate(pattern);
+          }
+        } catch (e) {}
+      }
+
+      const sfx = {
+        cast()   { playNoise(0.32, 260, 1800, 0.14); },
+        splash() { playNoise(0.34, 980, 220, 0.22); playTone(230, 90, 0.16, 'sine', 0.12); },
+        nibble() { playTone(320, 190, 0.08, 'sine', 0.085); },
+        bite()   { playNoise(0.18, 650, 280, 0.16); playTone(220, 130, 0.22, 'triangle', 0.18); },
+        chime()  { playTone(660, 660, 0.11, 'triangle', 0.16, 0); playTone(880, 950, 0.2, 'triangle', 0.18, 0.08); },
+        hook()   { playTone(320, 740, 0.14, 'triangle', 0.16); },
+        tick(isDrag = false) {
+          const now = performance.now();
+          if (now - lastReelTick > (isDrag ? 55 : 90)) {
+            lastReelTick = now;
+            if (isDrag) playTone(1450 + Math.random() * 220, 1180, 0.032, 'sawtooth', 0.045);
+            else playTone(560 + Math.random() * 90, 420, 0.032, 'square', 0.032);
+          }
+        },
+        snap()   { playTone(620, 110, 0.25, 'sawtooth', 0.18); },
+        catch()  { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, f, 0.24, 'triangle', 0.14, i * 0.08)); },
+        buy()    { playTone(698, 698, 0.1, 'sine', 0.14, 0); playTone(1046, 1046, 0.18, 'sine', 0.15, 0.08); }
+      };
+
+      // ---------- DOM Elements ----------
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const coinVal = document.getElementById('coinVal');
+      const catchCountVal = document.getElementById('catchCountVal');
+      const distPill = document.getElementById('distPill');
+      const distVal = document.getElementById('distVal');
+      const logProgress = document.getElementById('logProgress');
+      const sceneBtn = document.getElementById('sceneBtn');
+      const sceneIcon = document.getElementById('sceneIcon');
+      const sceneLabel = document.getElementById('sceneLabel');
+      const tipToggleBtn = document.getElementById('tipToggleBtn');
+      const tipToggleIcon = document.getElementById('tipToggleIcon');
+      const tipToggleLabel = document.getElementById('tipToggleLabel');
+      const hintToggleBtn = document.getElementById('hintToggleBtn');
+      const hintToggleIcon = document.getElementById('hintToggleIcon');
+      const hintToggleLabel = document.getElementById('hintToggleLabel');
+      const moodBtn = document.getElementById('moodBtn');
+      const moodIcon = document.getElementById('moodIcon');
+      const moodLabel = document.getElementById('moodLabel');
+      const muteBtn = document.getElementById('muteBtn');
+      const muteIcon = document.getElementById('muteIcon');
+      const logBtn = document.getElementById('logBtn');
+      const shopBtn = document.getElementById('shopBtn');
+      const loadoutBadge = document.getElementById('loadoutBadge');
+      const lbRod = document.getElementById('lbRod');
+      const lbReelLine = document.getElementById('lbReelLine');
+      const lbBait = document.getElementById('lbBait');
+      const toastEl = document.getElementById('toast');
+
+      const reelPanel = document.getElementById('reelPanel');
+      const reelTargetLabel = document.getElementById('reelTargetLabel');
+      const fishMoodBadge = document.getElementById('fishMoodBadge');
+      const progressPct = document.getElementById('progressPct');
+      const progressBar = document.getElementById('progressBar');
+      const tensionPct = document.getElementById('tensionPct');
+      const tensionBar = document.getElementById('tensionBar');
+      const actionBtn = document.getElementById('actionBtn');
+      const hintText = document.getElementById('hintText');
+
+      const startOverlay = document.getElementById('startOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const catchOverlay = document.getElementById('catchOverlay');
+      const catchPreviewCanvas = document.getElementById('catchPreviewCanvas');
+      const recordBadge = document.getElementById('recordBadge');
+      const catchRarity = document.getElementById('catchRarity');
+      const catchName = document.getElementById('catchName');
+      const catchHabit = document.getElementById('catchHabit');
+      const catchWeight = document.getElementById('catchWeight');
+      const catchScene = document.getElementById('catchScene');
+      const catchCoins = document.getElementById('catchCoins');
+      const continueBtn = document.getElementById('continueBtn');
+
+      const sceneOverlay = document.getElementById('sceneOverlay');
+      const sceneList = document.getElementById('sceneList');
+      const closeSceneBtn = document.getElementById('closeSceneBtn');
+
+      const logOverlay = document.getElementById('logOverlay');
+      const logTabs = document.getElementById('logTabs');
+      const logGrid = document.getElementById('logGrid');
+      const logHeaderCount = document.getElementById('logHeaderCount');
+      const closeLogBtn = document.getElementById('closeLogBtn');
+
+      const shopOverlay = document.getElementById('shopOverlay');
+      const gearTabs = document.getElementById('gearTabs');
+      const gearList = document.getElementById('gearList');
+      const closeShopBtn = document.getElementById('closeShopBtn');
+
+      // ---------- Canvas Sizing & Perspective ----------
+      let W = 800, H = 600, DPR = 1, horizonY = 240;
+      let currentGearTab = 'rod';
+      let currentLogScene = 'lake';
+
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        horizonY = Math.round(H * 0.40);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      function projectWater(dist, lateral) {
+        const clampedD = Math.max(0.02, Math.min(1, dist));
+        const p = Math.pow(1 - clampedD, 1.55);
+        const y = horizonY + 14 + p * (H - horizonY - 46);
+        const spread = (W * 0.46) * (0.28 + 0.72 * p);
+        const x = W * 0.5 + lateral * spread;
+        const scale = 0.28 + 0.92 * p;
+        return { x, y, scale };
+      }
+
+      // ---------- Toast ----------
+      let toastTimer = null;
+      function showToast(msg, dur = 1800) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), dur);
+      }
+
+      // ---------- Game State ----------
+      let state = 'START';
+      let isHolding = false;
+      let charge = 0;
+      let chargeDir = 1;
+      let time = 0;
+      let aimLateral = 0;
+      let crankAngle = 0;
+
+      // Line entry point on the water (NO bobber!)
+      const lineEntry = {
+        dist: 0.45,
+        targetDist: 0.45,
+        lateral: 0,
+        castT: 0,
+        castDur: 0.6,
+        castScreenX: 0,
+        castScreenY: 0,
+        castStartX: 0,
+        castStartY: 0
+      };
+
+      // Rod tip physics (spring-damped deflection for crisp nibble/bite readability!)
+      let rodDeflectY = 0;
+      let rodDeflectVelY = 0;
+      let rodDeflectX = 0;
+      let pendingFish = null;
+      let biteTimer = 0;
+      let biteWindow = 0;
+      let nibbleCount = 0;
+      let activeFish = null;
+
+      let reelProgress = 0;
+      let tension = 0;
+      let snapTimer = 0;
+      let fishFighting = false;
+      let moodSwitchTimer = 0;
+      let screenShake = 0;
+      let breachTimer = 0;
+      let retrieveStartDist = 0;
+      let retrieveT = 0;
+      let cooldownTimer = 0;
+      let cooldownDur = 0;
+      let cooldownReason = '整备抛竿...';
+
+      const clouds = Array.from({ length: 6 }, () => ({
+        x: Math.random() * 1400, y: 26 + Math.random() * 105,
+        s: 0.7 + Math.random() * 0.8, v: 6 + Math.random() * 10
+      }));
+      const ripples = [];
+      const particles = [];
+      const leftReeds = Array.from({ length: 7 }, (_, i) => ({
+        ox: 14 + i * 22, h: 115 + Math.random() * 95,
+        phase: Math.random() * Math.PI * 2, lean: 0.14 + Math.random() * 0.16
+      }));
+      const rightReeds = Array.from({ length: 6 }, (_, i) => ({
+        ox: 10 + i * 20, h: 95 + Math.random() * 75,
+        phase: Math.random() * Math.PI * 2, lean: -0.18 - Math.random() * 0.14
+      }));
+
+      // ---------- Fish Selection by Scene, Depth & Bait Habit ----------
+      function selectSpeciesForCast(dist) {
+        const sceneSpecies = SPECIES.filter(s => s.scene === save.sceneId);
+        const bait = getGear('bait');
+        const deepBoost = (dist > 0.65 ? 0.45 : (dist > 0.45 ? 0.2 : 0)) + bait.rarityBoost;
+
+        const weighted = sceneSpecies.map(sp => {
+          let w = 45;
+          if (sp.rarity === 'common') w = Math.max(20, 58 - deepBoost * 24);
+          else if (sp.rarity === 'rare') w = 24 + deepBoost * 14;
+          else if (sp.rarity === 'epic') w = 10 + deepBoost * 11;
+          else if (sp.rarity === 'legendary') w = 4 + deepBoost * 9;
+
+          // Authentic bait preference multiplier!
+          if (sp.prefBaits.includes(bait.id)) w *= 1.85;
+          return { sp, w };
+        });
+
+        const total = weighted.reduce((a, b) => a + b.w, 0);
+        let r = Math.random() * total;
+        for (const item of weighted) {
+          r -= item.w;
+          if (r <= 0) return item.sp;
+        }
+        return sceneSpecies[0];
+      }
+
+      function randRange(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      // ---------- Ripples & Particles ----------
+      function addRipple(dist, lateral, maxR = 46, color = 'rgba(255,255,255,0.68)') {
+        ripples.push({ dist, lateral, r: 4, maxR, alpha: 0.9, color });
+      }
+
+      function addSplashAtScreen(x, y, count = 12, power = 1) {
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI * (0.14 + Math.random() * 0.72);
+          const spd = (80 + Math.random() * 145) * power;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            r: 2 + Math.random() * 3.2,
+            life: 0.42 + Math.random() * 0.34, maxLife: 0.76,
+            color: '#e0f2fe', kind: 'drop'
+          });
+        }
+      }
+
+      function addTextBurst(x, y, text, color = '#fbbf24') {
+        particles.push({
+          x, y, vx: 0, vy: -52,
+          text, color, life: 0.95, maxLife: 0.95, kind: 'text'
+        });
+      }
+
+      // ---------- Procedural Fish Drawing ----------
+      function drawFishGraphic(c, sp, scale = 1, tailAngle = 0, silhouette = false) {
+        c.save();
+        c.scale(scale, scale);
+
+        const sz = sp.size || 24;
+        let rx = sz * 0.82, ry = sz * 0.42;
+        if (sp.shape === 'tall') { rx = sz * 0.72; ry = sz * 0.54; }
+        else if (sp.shape === 'slim') { rx = sz * 0.96; ry = sz * 0.33; }
+        else if (sp.shape === 'long') { rx = sz * 1.08; ry = sz * 0.32; }
+        else if (sp.shape === 'wide') { rx = sz * 0.88; ry = sz * 0.46; }
+
+        c.save();
+        c.translate(-rx * 0.88, 0);
+        c.rotate(tailAngle);
+        c.fillStyle = silhouette ? '#94a3b8' : sp.finColor;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(-sz * 0.48, -ry * 0.82);
+        c.quadraticCurveTo(-sz * 0.26, 0, -sz * 0.48, ry * 0.82);
+        c.closePath(); c.fill();
+        c.restore();
+
+        c.fillStyle = silhouette ? '#94a3b8' : sp.finColor;
+        c.beginPath();
+        c.moveTo(-rx * 0.35, -ry * 0.75);
+        c.quadraticCurveTo(0, -ry * 1.55, rx * 0.42, -ry * 0.78);
+        c.closePath(); c.fill();
+
+        c.beginPath();
+        c.moveTo(-rx * 0.25, ry * 0.72);
+        c.quadraticCurveTo(0, ry * 1.32, rx * 0.2, ry * 0.82);
+        c.closePath(); c.fill();
+
+        if (silhouette) {
+          c.fillStyle = '#94a3b8';
+        } else {
+          const grad = c.createLinearGradient(0, -ry, 0, ry);
+          grad.addColorStop(0, sp.bodyColor);
+          grad.addColorStop(0.62, sp.bodyColor);
+          grad.addColorStop(1, sp.bellyColor);
+          c.fillStyle = grad;
+        }
+        c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); c.fill();
+
+        if (!silhouette) {
+          c.save();
+          c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); c.clip();
+          if (sp.pattern === 'stripes') {
+            c.fillStyle = sp.accentColor; c.globalAlpha = 0.52;
+            for (let i = -2; i <= 1; i++) {
+              c.beginPath(); c.roundRect(i * rx * 0.34, -ry * 1.2, rx * 0.14, ry * 1.45, 4); c.fill();
+            }
+          } else if (sp.pattern === 'spots') {
+            c.fillStyle = sp.accentColor; c.globalAlpha = 0.72;
+            c.beginPath(); c.arc(-rx * 0.26, -ry * 0.18, ry * 0.18, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(0, -ry * 0.28, ry * 0.15, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(rx * 0.24, -ry * 0.12, ry * 0.14, 0, Math.PI * 2); c.fill();
+          } else if (sp.pattern === 'rainbow') {
+            const rg = c.createLinearGradient(-rx, 0, rx, 0);
+            rg.addColorStop(0, 'rgba(244,63,94,0.65)');
+            rg.addColorStop(0.5, 'rgba(250,204,21,0.55)');
+            rg.addColorStop(1, 'rgba(56,189,248,0.65)');
+            c.fillStyle = rg; c.fillRect(-rx, -ry * 0.25, rx * 2, ry * 0.45);
+          } else if (sp.pattern === 'stripe_mid') {
+            c.fillStyle = sp.accentColor; c.globalAlpha = 0.6;
+            c.fillRect(-rx, -ry * 0.14, rx * 2, ry * 0.26);
+          } else if (sp.pattern === 'glow') {
+            c.fillStyle = 'rgba(255,255,255,0.28)';
+            c.beginPath(); c.ellipse(0, -ry * 0.25, rx * 0.75, ry * 0.26, 0, 0, Math.PI * 2); c.fill();
+          } else {
+            c.strokeStyle = sp.accentColor; c.globalAlpha = 0.22; c.lineWidth = 1.2;
+            c.beginPath(); c.arc(-rx * 0.1, 0, ry * 0.45, -1, 1); c.stroke();
+            c.beginPath(); c.arc(rx * 0.15, 0, ry * 0.45, -1, 1); c.stroke();
+          }
+          c.restore();
+
+          c.fillStyle = '#ffffff';
+          c.beginPath(); c.arc(rx * 0.55, -ry * 0.16, Math.max(2.6, ry * 0.24), 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#0f172a';
+          c.beginPath(); c.arc(rx * 0.6, -ry * 0.16, Math.max(1.4, ry * 0.13), 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+      }
+
+      // ---------- UI Sync ----------
+      function updateHUD() {
+        coinVal.textContent = save.coins;
+        catchCountVal.textContent = save.caughtTotal;
+        const unlocked = Object.keys(save.log).length;
+        logProgress.textContent = `${unlocked}/${SPECIES.length}`;
+        logHeaderCount.textContent = `${unlocked}/${SPECIES.length}`;
+
+        const sc = getScene();
+        sceneIcon.textContent = sc.icon;
+        sceneLabel.textContent = sc.name;
+
+        tipToggleIcon.textContent = save.showBiteTip ? '❗' : '👁️';
+        tipToggleLabel.textContent = save.showBiteTip ? '! 提示' : '无 !';
+        tipToggleBtn.classList.toggle('off', !save.showBiteTip);
+
+        hintToggleIcon.textContent = save.showBottomHint ? '📊' : '🙈';
+        hintToggleLabel.textContent = save.showBottomHint ? '距离/泄力' : '无面板';
+        hintToggleBtn.classList.toggle('off', !save.showBottomHint);
+        hintText.style.display = save.showBottomHint ? '' : 'none';
+        reelPanel.style.display = save.showBottomHint ? '' : 'none';
+        if (!save.showBottomHint) distPill.style.display = 'none';
+
+        const m = MOODS[save.moodIdx];
+        moodIcon.textContent = m.icon;
+        moodLabel.textContent = m.label;
+        muteIcon.textContent = save.muted ? '🔇' : '🔊';
+
+        const rod = getGear('rod');
+        const reel = getGear('reel');
+        const line = getGear('line');
+        const bait = getGear('bait');
+        lbRod.textContent = `竿：${rod.length} ${rod.action.split(' ')[0]} · 荧光红梢`;
+        lbReelLine.textContent = `轮/线：${reel.name.split(' ')[0]} · ${line.name.split(' ')[0]}`;
+        lbBait.textContent = `饵：${bait.name.split(' ')[0]} (${bait.depth})`;
+      }
+
+      function updateControlsUI() {
+        actionBtn.className = 'action-btn';
+        if (save.showBottomHint && (state === 'WAITING' || state === 'BITE' || state === 'REELING' || state === 'RETRIEVING')) {
+          distPill.style.display = 'inline-flex';
+          distVal.textContent = `${(lineEntry.dist * 42).toFixed(1)}m`;
+        } else {
+          distPill.style.display = 'none';
+        }
+
+        if (state === 'IDLE') {
+          actionBtn.textContent = '按住蓄力抛竿';
+          hintText.textContent = '左右移动微调落点 · 按住蓄力并松开将饵料抛入水中';
+          reelPanel.classList.remove('active');
+        } else if (state === 'CHARGING') {
+          actionBtn.textContent = '松开抛竿!';
+          actionBtn.classList.add('pressing');
+          hintText.textContent = '远投更易遇到深水大型鱼种';
+          reelPanel.classList.remove('active');
+        } else if (state === 'CASTING') {
+          actionBtn.textContent = '抛投出线中...';
+          actionBtn.classList.add('waiting');
+          hintText.textContent = '饵料即将入水...';
+          reelPanel.classList.remove('active');
+        } else if (state === 'WAITING') {
+          actionBtn.textContent = '收竿重抛';
+          actionBtn.classList.add('waiting');
+          hintText.textContent = '紧盯红橙色竿梢：轻抖是试探，猛然大幅下压即是咬钩';
+          reelPanel.classList.remove('active');
+        } else if (state === 'BITE') {
+          if (save.showBiteTip) {
+            actionBtn.textContent = '立刻提竿!';
+            actionBtn.classList.add('bite');
+            hintText.textContent = '竿梢大幅弯弓！立刻点击提竿刺鱼！';
+          } else {
+            // Hardcore no-tip mode: keep button neutral so player reads the rod tip!
+            actionBtn.textContent = '收竿 / 提竿';
+            actionBtn.classList.add('waiting');
+            hintText.textContent = '硬核模式已隐藏感叹号，请凭竿梢摆幅与水纹判断';
+          }
+          reelPanel.classList.remove('active');
+        } else if (state === 'RETRIEVING') {
+          actionBtn.textContent = '收竿回线中...';
+          actionBtn.classList.add('waiting');
+          hintText.textContent = '正在摇轮收回鱼线与饵料...';
+          reelPanel.classList.remove('active');
+        } else if (state === 'COOLDOWN') {
+          actionBtn.textContent = `${cooldownReason} ${Math.max(0.1, cooldownTimer).toFixed(1)}s`;
+          actionBtn.classList.add('waiting');
+          hintText.textContent = '真实作钓间隙：检查钩饵后即可再次抛竿';
+          reelPanel.classList.remove('active');
+        } else if (state === 'REELING') {
+          actionBtn.textContent = isHolding ? '摇轮收线中...' : '按住收线';
+          actionBtn.classList.add('reel');
+          if (isHolding) actionBtn.classList.add('pressing');
+          hintText.textContent = '鱼疲惫时按住收线，暴冲挣扎时松手卸力';
+          reelPanel.classList.add('active');
+        } else {
+          reelPanel.classList.remove('active');
+        }
+      }
+
+      function renderScenes() {
+        sceneList.innerHTML = '';
+        SCENES.forEach(sc => {
+          const active = sc.id === save.sceneId;
+          const card = document.createElement('div');
+          card.className = 'scene-card' + (active ? ' active' : '');
+          const info = document.createElement('div');
+          info.className = 'scene-info';
+          info.innerHTML = `<h4>${sc.icon} ${sc.name}</h4><p>${sc.desc}</p><span class="spec-chip">常见鱼种：${sc.speciesHint}</span>`;
+
+          const btn = document.createElement('button');
+          btn.className = active ? 'gear-btn equipped' : 'gear-btn equip';
+          btn.textContent = active ? '当前' : '前往';
+          card.append(info, btn);
+          card.addEventListener('click', () => {
+            ensureAudio();
+            if (sc.id !== save.sceneId) {
+              save.sceneId = sc.id;
+              state = 'IDLE';
+              isHolding = false;
+              activeFish = null;
+              pendingFish = null;
+              ripples.length = 0;
+              rodDeflectY = 0; rodDeflectVelY = 0;
+              persist();
+              updateHUD();
+              updateControlsUI();
+              showToast(`已切换至钓场：${sc.name}`);
+            }
+            sceneOverlay.classList.remove('show');
+          });
+          sceneList.appendChild(card);
+        });
+      }
+
+      function renderLogbook() {
+        logGrid.innerHTML = '';
+        SPECIES.filter(s => s.scene === currentLogScene).forEach(sp => {
+          const rec = save.log[sp.id];
+          const card = document.createElement('div');
+          card.className = 'log-item' + (rec ? '' : ' locked');
+
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'log-thumb';
+          const c = document.createElement('canvas');
+          c.width = 120; c.height = 50;
+          c.style.width = '110px'; c.style.height = '46px';
+          const cx = c.getContext('2d');
+          cx.translate(60, 25);
+          drawFishGraphic(cx, sp, Math.min(1, 34 / (sp.size || 24)) * 0.9, 0, !rec);
+          thumbWrap.appendChild(c);
+
+          const rar = document.createElement('span');
+          rar.className = 'rarity-pill ' + RARITY_META[sp.rarity].cls;
+          rar.style.fontSize = '10px';
+          rar.style.padding = '1px 7px';
+          rar.textContent = RARITY_META[sp.rarity].label;
+
+          const name = document.createElement('div');
+          name.className = 'log-name';
+          name.textContent = rec ? sp.name : '未解锁';
+
+          const habit = document.createElement('div');
+          habit.className = 'log-habit';
+          habit.textContent = rec ? sp.habit : '在此钓场成功钓获后解锁习性记录';
+
+          const meta = document.createElement('div');
+          meta.className = 'log-meta';
+          meta.textContent = rec ? `已钓 ${rec.count} · 最大 ${rec.bestW}kg` : '—';
+
+          card.append(thumbWrap, rar, name, habit, meta);
+          logGrid.appendChild(card);
+        });
+      }
+
+      function renderGearTab() {
+        gearList.innerHTML = '';
+        GEAR[currentGearTab].forEach(item => {
+          const owned = save.owned[currentGearTab].includes(item.id);
+          const equipped = save.equipped[currentGearTab] === item.id;
+
+          const card = document.createElement('div');
+          card.className = 'gear-item' + (equipped ? ' equipped' : '');
+
+          const top = document.createElement('div');
+          top.className = 'gear-top';
+
+          const titleWrap = document.createElement('div');
+          const titleRow = document.createElement('div');
+          titleRow.className = 'gear-title-row';
+          const h4 = document.createElement('h4');
+          h4.className = 'gear-name';
+          h4.textContent = item.name;
+          titleRow.appendChild(h4);
+
+          if (equipped) {
+            const tag = document.createElement('span');
+            tag.className = 'gear-tag on';
+            tag.textContent = '已装备';
+            titleRow.appendChild(tag);
+          } else if (owned) {
+            const tag = document.createElement('span');
+            tag.className = 'gear-tag';
+            tag.textContent = '已拥有';
+            titleRow.appendChild(tag);
+          }
+
+          const desc = document.createElement('p');
+          desc.className = 'gear-desc';
+          desc.textContent = item.desc;
+          titleWrap.append(titleRow, desc);
+
+          const btn = document.createElement('button');
+          if (equipped) {
+            btn.className = 'gear-btn equipped';
+            btn.textContent = '使用中';
+            btn.disabled = true;
+          } else if (owned) {
+            btn.className = 'gear-btn equip';
+            btn.textContent = '装备';
+            btn.addEventListener('click', () => {
+              ensureAudio();
+              save.equipped[currentGearTab] = item.id;
+              sfx.buy();
+              persist();
+              updateHUD();
+              renderGearTab();
+              showToast(`已装备：${item.name}`);
+            });
+          } else {
+            btn.className = 'gear-btn buy';
+            btn.textContent = `购买 ¥${item.cost}`;
+            btn.disabled = save.coins < item.cost;
+            btn.addEventListener('click', () => {
+              ensureAudio();
+              if (save.coins >= item.cost) {
+                save.coins -= item.cost;
+                save.owned[currentGearTab].push(item.id);
+                save.equipped[currentGearTab] = item.id;
+                sfx.buy();
+                persist();
+                updateHUD();
+                renderGearTab();
+                showToast(`已购入并装备：${item.name}`);
+              }
+            });
+          }
+
+          top.append(titleWrap, btn);
+
+          const specs = document.createElement('div');
+          specs.className = 'gear-specs';
+          let specTexts = [];
+          if (currentGearTab === 'rod') {
+            specTexts = [`长度 ${item.length}`, `调性 ${item.action}`, `材质 ${item.material}`, `导环 ${item.guideType}`, `最大承重 ${item.maxLoadKg}kg`];
+          } else if (currentGearTab === 'reel') {
+            specTexts = [`速比 ${item.ratio}`, `泄力 ${item.dragKg}kg`, `轴承 ${item.bearings}`, `自重 ${item.weight}`];
+          } else if (currentGearTab === 'line') {
+            specTexts = [`类型 ${item.type}`, `线径 ${item.diameter}`, `结节拉力 ${item.testKg}kg`];
+          } else if (currentGearTab === 'bait') {
+            specTexts = [`类型 ${item.baitType}`, `泳层 ${item.depth}`, `偏好鱼 ${item.target}`];
+          }
+          specTexts.forEach(t => {
+            const chip = document.createElement('span');
+            chip.className = 'spec-chip';
+            chip.textContent = t;
+            specs.appendChild(chip);
+          });
+
+          card.append(top, specs);
+          gearList.appendChild(card);
+        });
+      }
+
+      // ---------- First-Person Rod Geometry ----------
+      function getRodGeometry() {
+        const rod = getGear('rod');
+        const swayX = Math.sin(time * 1.1) * 3.5;
+        const swayY = Math.cos(time * 0.88) * 2.5;
+        const handX = W * 0.77 + swayX + aimLateral * W * 0.08;
+        const handY = H + 10 + swayY;
+
+        let bendX = rodDeflectX;
+        let bendY = rodDeflectY;
+
+        if (state === 'CHARGING') {
+          // Loading the rod back toward 1-2 o'clock behind shoulder
+          const load = Math.pow(charge, 0.9);
+          bendX += load * 78;
+          bendY += load * 116;
+        } else if (state === 'CASTING') {
+          // 5-phase realistic overhead cast:
+          // 1) 0..0.14 backcast stop/pause (line straightens behind)
+          // 2) 0.14..0.38 forward acceleration (rod tip lags behind handle!)
+          // 3) 0.38..0.62 10-o'clock hard stop + forward unload & damped rebound vibration
+          // 4) 0.62..1.00 smooth follow-through lowering tip toward water
+          const t = lineEntry.castT;
+          if (t < 0.14) {
+            const p = t / 0.14;
+            bendX += 78 - p * 8;
+            bendY += 116 - p * 6 + Math.sin(p * Math.PI) * 10;
+          } else if (t < 0.38) {
+            const p = (t - 0.14) / 0.24;
+            const acc = p * p; // accelerating forward stroke
+            bendX += 70 * (1 - acc) - acc * 22;
+            bendY += 110 * (1 - acc) - acc * 76;
+          } else if (t < 0.62) {
+            const p = (t - 0.38) / 0.24;
+            // Hard stop rebound: damped whip oscillation
+            const rebound = Math.exp(-p * 4.2) * Math.sin(p * Math.PI * 3.5) * 44;
+            bendX += -22 * (1 - p) - rebound * 0.35;
+            bendY += -76 * (1 - p * 0.72) + rebound;
+          } else {
+            const p = (t - 0.62) / 0.38;
+            const settle = 1 - (1 - p) * (1 - p);
+            bendX += 0;
+            bendY += -21 * (1 - settle) + settle * 8;
+          }
+        } else if (state === 'RETRIEVING') {
+          // Rod lifts high and dips rhythmically as reel retrieves line
+          bendY -= 44 + Math.sin(time * 12) * 5;
+          bendX -= 16;
+        } else if (state === 'COOLDOWN') {
+          // Resting/rebaiting posture: rod lowered gently to the side
+          const ease = Math.sin(Math.min(1, cooldownTimer / Math.max(0.1, cooldownDur)) * Math.PI);
+          bendY += 42 * ease + Math.sin(time * 5) * 3;
+          bendX += 58 * ease;
+        } else if (state === 'WAITING') {
+          // subtle flow tug in rapids / coast waves
+          const sc = getScene();
+          bendY += Math.sin(time * (1.8 + sc.flowSpeed)) * (sc.flowSpeed * 1.6);
+        } else if (state === 'REELING') {
+          const pull = (tension / 100) * 108 * rod.flexFactor;
+          const vib = fishFighting ? Math.sin(time * 38) * (8 + tension * 0.11) : Math.sin(time * 9) * 2;
+          bendY += 18 + pull + vib;
+          bendX += (lineEntry.lateral * 48) + (fishFighting ? Math.cos(time * 31) * 12 : 0);
+        }
+
+        const baseTipX = W * 0.53 + aimLateral * W * 0.24;
+        const baseTipY = Math.max(H * 0.21, horizonY - H * 0.15);
+        let tipX = baseTipX + bendX;
+        let tipY = baseTipY + bendY;
+
+        // Calculate realistic bend load (0 = straight/resting, 1 = deep parabolic J-bend!)
+        let load = 0;
+        if (state === 'REELING') {
+          load = Math.min(1.25, (0.28 + (tension / 100) * 0.92) * rod.flexFactor);
+          // Pull tip realistically downward and slightly toward the water line entry
+          const targetPt = projectWater(lineEntry.dist, lineEntry.lateral);
+          tipY = Math.max(tipY, baseTipY + load * 165);
+          tipX = tipX + (targetPt.x - tipX) * Math.min(0.45, load * 0.28);
+        } else if (state === 'BITE') {
+          load = Math.min(1.0, Math.max(0, rodDeflectY / 48) * 0.72 * rod.flexFactor);
+        } else if (state === 'WAITING' && rodDeflectY > 4) {
+          load = Math.min(0.35, rodDeflectY / 85);
+        }
+
+        // Cubic Bezier control points:
+        // P1 stays stiff & upright (butt section resists bending)
+        // P2 arches HIGH above the pulled-down tip so the blank forms an unmistakable parabolic bow!
+        const c1x = handX - (handX - baseTipX) * 0.36;
+        const c1y = handY - (handY - baseTipY) * 0.42 - load * 26;
+        const c2x = handX - (handX - baseTipX) * 0.78 + bendX * 0.14;
+        const c2y = baseTipY + (handY - baseTipY) * 0.22 - load * 118;
+
+        return { handX, handY, c1x, c1y, c2x, c2y, tipX, tipY, load };
+      }
+
+      function cubicPt(p0, p1, p2, p3, t) {
+        const u = 1 - t;
+        return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+      }
+
+      // ---------- Core Actions ----------
+      function startCastRelease() {
+        const rod = getGear('rod');
+        const g = getRodGeometry();
+        lineEntry.castStartX = g.tipX;
+        lineEntry.castStartY = g.tipY;
+        lineEntry.targetDist = Math.min(0.92, Math.max(0.24, (0.28 + charge * 0.56) * rod.castBoost));
+        lineEntry.lateral = Math.max(-0.42, Math.min(0.42, aimLateral * 0.9));
+        lineEntry.dist = lineEntry.targetDist;
+        lineEntry.castT = 0;
+        lineEntry.castDur = 0.78 + charge * 0.44;
+        state = 'CASTING';
+        sfx.cast();
+        updateControlsUI();
+      }
+
+      function beginWaiting() {
+        state = 'WAITING';
+        lineEntry.dist = lineEntry.targetDist;
+        const pt = projectWater(lineEntry.dist, lineEntry.lateral);
+        addSplashAtScreen(pt.x, pt.y, 10, 0.85);
+        addRipple(lineEntry.dist, lineEntry.lateral, 50);
+        sfx.splash();
+
+        scheduleNextVisitor(true);
+        updateControlsUI();
+      }
+
+      function scheduleNextVisitor(isFirst = false) {
+        const sp = selectSpeciesForCast(lineEntry.dist);
+        const bait = getGear('bait');
+        const matchedBait = sp.prefBaits.includes(bait.id);
+        // Real fishing pace: matched bait commits ~62%, mismatched bait only ~36%
+        const commitProb = matchedBait ? 0.62 : 0.36;
+        const willCommit = Math.random() < commitProb;
+
+        pendingFish = {
+          sp,
+          weight: Number(randRange(sp.minW, sp.maxW).toFixed(2)),
+          willCommit,
+          probeStyle: ['bump', 'sniff', 'peck'][Math.floor(Math.random() * 3)]
+        };
+
+        const baseMin = isFirst ? 3.8 : 4.5;
+        const baseMax = isFirst ? 8.4 : 9.8;
+        biteTimer = Math.max(2.3, randRange(baseMin, baseMax) - bait.waitCut * 0.9);
+        // Always at least 1-3 realistic probing events when fish doesn't commit
+        const minProbes = willCommit ? sp.nibbles[0] : 1;
+        const maxProbes = willCommit ? (sp.nibbles[1] + 1) : 3;
+        nibbleCount = Math.floor(randRange(minProbes, maxProbes + 0.99));
+      }
+
+      function triggerBite() {
+        if (!pendingFish) return;
+        const sp = pendingFish.sp;
+        state = 'BITE';
+        biteWindow = sp.biteWindow;
+        activeFish = pendingFish;
+
+        // Sharp unmistakable rod-tip slam downward!
+        const rod = getGear('rod');
+        rodDeflectVelY += (sp.biteAmp * 8.6) * rod.flexFactor;
+        rodDeflectX = (Math.random() - 0.5) * 14;
+
+        const pt = projectWater(lineEntry.dist, lineEntry.lateral);
+        sfx.bite();
+        vibrate([70, 45, 105]);
+        if (save.showBiteTip) {
+          sfx.chime();
+          addTextBurst(pt.x, pt.y - 26, '!', '#ef4444');
+        }
+        addSplashAtScreen(pt.x, pt.y, 12, 0.95);
+        addRipple(lineEntry.dist, lineEntry.lateral, 68, 'rgba(255,255,255,0.85)');
+        screenShake = 4.5;
+        updateControlsUI();
+      }
+
+      function startReeling() {
+        state = 'REELING';
+        reelProgress = 18;
+        tension = 26;
+        snapTimer = 0;
+        fishFighting = false;
+        breachTimer = 0;
+        moodSwitchTimer = randRange(activeFish.sp.restDur[0], activeFish.sp.restDur[1]);
+        const pt = projectWater(lineEntry.dist, lineEntry.lateral);
+        sfx.hook();
+        vibrate([50]);
+        addSplashAtScreen(pt.x, pt.y, 16, 1.15);
+        addTextBurst(pt.x, pt.y - 28, '中鱼!', '#34d399');
+        reelTargetLabel.textContent = '正在控线遛鱼...';
+        updateControlsUI();
+      }
+
+      function finishCatch() {
+        state = 'CAUGHT';
+        isHolding = false;
+        sfx.catch();
+        vibrate([35, 40, 35, 40, 80]);
+
+        const sp = activeFish.sp;
+        const w = activeFish.weight;
+        const wRatio = (w - sp.minW) / Math.max(0.1, sp.maxW - sp.minW);
+        const coins = Math.round(sp.baseCoins * (0.85 + wRatio * 0.6));
+
+        save.coins += coins;
+        save.caughtTotal += 1;
+
+        const prev = save.log[sp.id];
+        let isNewRecord = false;
+        if (!prev) {
+          save.log[sp.id] = { count: 1, bestW: w };
+          isNewRecord = true;
+        } else {
+          prev.count += 1;
+          if (w > prev.bestW) {
+            prev.bestW = w;
+            isNewRecord = true;
+          }
+        }
+        persist();
+        updateHUD();
+
+        const sc = SCENES.find(s => s.id === sp.scene);
+        catchName.textContent = sp.name;
+        catchHabit.textContent = `习性：${sp.habit}`;
+        catchRarity.textContent = RARITY_META[sp.rarity].label;
+        catchRarity.className = 'rarity-pill ' + RARITY_META[sp.rarity].cls;
+        catchWeight.textContent = `${w.toFixed(2)} kg`;
+        catchScene.textContent = sc ? sc.name : '湖泊';
+        catchCoins.textContent = `+${coins}`;
+        recordBadge.style.display = isNewRecord ? 'inline-block' : 'none';
+        recordBadge.textContent = !prev ? '新鱼种!' : '新纪录!';
+
+        const pCtx = catchPreviewCanvas.getContext('2d');
+        pCtx.clearRect(0, 0, catchPreviewCanvas.width, catchPreviewCanvas.height);
+        pCtx.save();
+        pCtx.translate(160, 62);
+        const drawScale = Math.min(2.3, 62 / (sp.size || 24));
+        drawFishGraphic(pCtx, sp, drawScale, 0.08, false);
+        pCtx.restore();
+
+        catchOverlay.classList.add('show');
+        updateControlsUI();
+      }
+
+      function startRetrieve(reason = '整理线组', gapSec = 1.6) {
+        if (state === 'RETRIEVING') return;
+        state = 'RETRIEVING';
+        isHolding = false;
+        pendingFish = null;
+        activeFish = null;
+        retrieveStartDist = Math.max(0.1, lineEntry.dist);
+        retrieveT = 0;
+        cooldownReason = reason;
+        cooldownDur = gapSec;
+        updateControlsUI();
+      }
+
+      function startCooldown(reason = '重新挂饵', gapSec = 2.0) {
+        state = 'COOLDOWN';
+        isHolding = false;
+        activeFish = null;
+        pendingFish = null;
+        charge = 0;
+        cooldownReason = reason;
+        cooldownDur = gapSec;
+        cooldownTimer = gapSec;
+        updateControlsUI();
+      }
+
+      function failLine(msg) {
+        sfx.snap();
+        vibrate([120, 40, 160]);
+        screenShake = 8;
+        showToast(msg, 2200);
+        startCooldown('重新绑钩', 2.8);
+      }
+
+      // ---------- Input Handlers ----------
+      function anyOverlayOpen() {
+        return startOverlay.classList.contains('show') ||
+               catchOverlay.classList.contains('show') ||
+               sceneOverlay.classList.contains('show') ||
+               logOverlay.classList.contains('show') ||
+               shopOverlay.classList.contains('show');
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (state === 'IDLE' || state === 'CHARGING') {
+          aimLateral = ((e.clientX / Math.max(1, W)) - 0.5) * 1.1;
+          aimLateral = Math.max(-0.5, Math.min(0.5, aimLateral));
+        }
+      });
+
+      function onPressStart(e) {
+        if (e) e.preventDefault();
+        if (anyOverlayOpen()) return;
+        ensureAudio();
+
+        if (state === 'IDLE') {
+          isHolding = true;
+          charge = 0.06;
+          chargeDir = 1;
+          state = 'CHARGING';
+          updateControlsUI();
+        } else if (state === 'WAITING') {
+          startRetrieve('整理线组', 1.5);
+          addRipple(lineEntry.dist, lineEntry.lateral, 30);
+        } else if (state === 'BITE') {
+          isHolding = true;
+          startReeling();
+        } else if (state === 'REELING') {
+          isHolding = true;
+          updateControlsUI();
+        }
+      }
+
+      function onPressEnd() {
+        if (state === 'CHARGING') {
+          isHolding = false;
+          startCastRelease();
+        } else {
+          isHolding = false;
+          if (state === 'REELING') updateControlsUI();
+        }
+      }
+
+      canvas.addEventListener('pointerdown', onPressStart);
+      actionBtn.addEventListener('pointerdown', onPressStart);
+      window.addEventListener('pointerup', onPressEnd);
+      window.addEventListener('pointercancel', onPressEnd);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          if (e.repeat) return;
+          if (startOverlay.classList.contains('show')) { startBtn.click(); return; }
+          if (catchOverlay.classList.contains('show')) { continueBtn.click(); return; }
+          onPressStart(e);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') onPressEnd();
+      });
+
+      // UI Buttons
+      startBtn.addEventListener('click', () => {
+        ensureAudio();
+        startOverlay.classList.remove('show');
+        state = 'IDLE';
+        updateControlsUI();
+      });
+
+      continueBtn.addEventListener('click', () => {
+        catchOverlay.classList.remove('show');
+        startCooldown('摘钩挂饵', 2.4);
+      });
+
+      sceneBtn.addEventListener('click', () => {
+        ensureAudio();
+        renderScenes();
+        sceneOverlay.classList.add('show');
+      });
+      closeSceneBtn.addEventListener('click', () => sceneOverlay.classList.remove('show'));
+      sceneOverlay.addEventListener('click', (e) => { if (e.target === sceneOverlay) sceneOverlay.classList.remove('show'); });
+
+      tipToggleBtn.addEventListener('click', () => {
+        ensureAudio();
+        save.showBiteTip = !save.showBiteTip;
+        persist();
+        updateHUD();
+        updateControlsUI();
+        showToast(save.showBiteTip ? '已开启感叹号咬钩提示' : '已隐藏感叹号：请观察竿梢摆幅判断上钩!');
+      });
+
+      hintToggleBtn.addEventListener('click', () => {
+        ensureAudio();
+        save.showBottomHint = !save.showBottomHint;
+        persist();
+        updateHUD();
+        updateControlsUI();
+        showToast(save.showBottomHint ? '已显示距离与泄力面板' : '已隐藏距离/泄力面板：请靠竿弯、声效与水面判断!');
+      });
+
+      moodBtn.addEventListener('click', () => {
+        ensureAudio();
+        save.moodIdx = (save.moodIdx + 1) % MOODS.length;
+        persist();
+        updateHUD();
+      });
+
+      muteBtn.addEventListener('click', () => {
+        ensureAudio();
+        save.muted = !save.muted;
+        persist();
+        updateHUD();
+      });
+
+      logBtn.addEventListener('click', () => {
+        ensureAudio();
+        currentLogScene = save.sceneId;
+        logTabs.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.scene === currentLogScene));
+        renderLogbook();
+        logOverlay.classList.add('show');
+      });
+      closeLogBtn.addEventListener('click', () => logOverlay.classList.remove('show'));
+      logOverlay.addEventListener('click', (e) => { if (e.target === logOverlay) logOverlay.classList.remove('show'); });
+      logTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab-btn');
+        if (!btn) return;
+        currentLogScene = btn.dataset.scene;
+        logTabs.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderLogbook();
+      });
+
+      function openGearModal() {
+        ensureAudio();
+        renderGearTab();
+        shopOverlay.classList.add('show');
+      }
+      shopBtn.addEventListener('click', openGearModal);
+      loadoutBadge.addEventListener('click', openGearModal);
+      closeShopBtn.addEventListener('click', () => shopOverlay.classList.remove('show'));
+      shopOverlay.addEventListener('click', (e) => { if (e.target === shopOverlay) shopOverlay.classList.remove('show'); });
+      gearTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab-btn');
+        if (!btn) return;
+        currentGearTab = btn.dataset.tab;
+        gearTabs.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderGearTab();
+      });
+
+      // ---------- Update Loop ----------
+      let lastTs = 0;
+      function update(dt) {
+        time += dt;
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 22);
+        if (breachTimer > 0) breachTimer = Math.max(0, breachTimer - dt);
+
+        // Rod tip spring-damper physics (snappy, readable deflection!)
+        const targetDefl = (state === 'BITE' && activeFish)
+          ? activeFish.sp.biteAmp * getGear('rod').flexFactor * 0.72 + Math.sin(time * 24) * 11
+          : 0;
+        const stiffness = state === 'BITE' ? 42 : 58;
+        const damping = state === 'BITE' ? 5.2 : 6.4;
+        const accel = (targetDefl - rodDeflectY) * stiffness - rodDeflectVelY * damping;
+        rodDeflectVelY += accel * dt;
+        rodDeflectY += rodDeflectVelY * dt;
+        rodDeflectX *= Math.pow(0.08, dt);
+
+        for (const c of clouds) {
+          c.x += c.v * dt;
+          if (c.x > W + 160) c.x = -160;
+        }
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.r += 42 * dt;
+          r.alpha = Math.max(0, 1 - r.r / r.maxR);
+          if (r.r >= r.maxR) ripples.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.kind === 'drop') {
+            p.vy += 420 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          } else {
+            p.y += p.vy * dt;
+            p.vy *= 0.94;
+          }
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        if (state === 'CHARGING') {
+          charge += chargeDir * dt * 0.98;
+          if (charge >= 1) { charge = 1; chargeDir = -1; }
+          if (charge <= 0.08) { charge = 0.08; chargeDir = 1; }
+        } else if (state === 'CASTING') {
+          lineEntry.castT += dt / lineEntry.castDur;
+          const endPt = projectWater(lineEntry.targetDist, lineEntry.lateral);
+          if (lineEntry.castT >= 1) {
+            lineEntry.castT = 1;
+            beginWaiting();
+          } else {
+            const t = lineEntry.castT;
+            if (t < 0.18) {
+              // Backcast pause: lure trails behind rod tip momentarily
+              const rg = getRodGeometry();
+              lineEntry.castScreenX = rg.tipX + 18;
+              lineEntry.castScreenY = rg.tipY + 26;
+              lineEntry.castStartX = rg.tipX;
+              lineEntry.castStartY = rg.tipY;
+            } else {
+              const ft = (t - 0.18) / 0.82;
+              const eased = 1 - Math.pow(1 - ft, 1.6); // fast launch, soft aerodynamic drop
+              const arc = Math.sin(ft * Math.PI) * (98 + charge * 92);
+              lineEntry.castScreenX = lineEntry.castStartX + (endPt.x - lineEntry.castStartX) * eased;
+              lineEntry.castScreenY = lineEntry.castStartY + (endPt.y - lineEntry.castStartY) * eased - arc;
+            }
+          }
+        } else if (state === 'WAITING' && pendingFish) {
+          biteTimer -= dt;
+          if (biteTimer <= 0) {
+            if (nibbleCount > 0) {
+              nibbleCount -= 1;
+              const rod = getGear('rod');
+              const style = pendingFish.probeStyle || 'sniff';
+              // Varied subtle rod-tip probing (bump = light line brush, sniff = slow dip, peck = quick tap)
+              if (style === 'bump') {
+                rodDeflectVelY += (pendingFish.sp.nibbleAmp * 9.5) * rod.flexFactor;
+                rodDeflectX = (Math.random() - 0.5) * 5;
+                vibrate([18]);
+                addRipple(lineEntry.dist, lineEntry.lateral, 24, 'rgba(255,255,255,0.48)');
+                biteTimer = randRange(1.4, 2.8);
+              } else if (style === 'sniff') {
+                rodDeflectVelY += (pendingFish.sp.nibbleAmp * 12) * rod.flexFactor;
+                rodDeflectX = (Math.random() - 0.5) * 6;
+                sfx.nibble();
+                vibrate([22, 35, 18]);
+                addRipple(lineEntry.dist, lineEntry.lateral, 32, 'rgba(255,255,255,0.58)');
+                biteTimer = randRange(1.1, 2.1);
+              } else {
+                rodDeflectVelY += (pendingFish.sp.nibbleAmp * 15.5) * rod.flexFactor;
+                rodDeflectX = (Math.random() - 0.5) * 9;
+                sfx.nibble();
+                vibrate([28, 30, 28]);
+                addRipple(lineEntry.dist, lineEntry.lateral, 38, 'rgba(255,255,255,0.66)');
+                biteTimer = randRange(0.8, 1.55);
+              }
+            } else if (pendingFish.willCommit) {
+              triggerBite();
+            } else {
+              // Fish probed the bait and decided to swim off without biting!
+              addRipple(lineEntry.dist, lineEntry.lateral, 44, 'rgba(255,255,255,0.34)');
+              scheduleNextVisitor(false);
+            }
+          }
+        } else if (state === 'BITE' && activeFish) {
+          biteWindow -= dt;
+          if (Math.random() < dt * 7) addRipple(lineEntry.dist, lineEntry.lateral, 56, 'rgba(255,255,255,0.75)');
+          if (biteWindow <= 0) {
+            showToast('鱼吐饵跑掉了，重新挂饵后再抛吧~', 2000);
+            startRetrieve('重新挂饵', 2.1);
+          }
+        } else if (state === 'RETRIEVING') {
+          const reel = getGear('reel');
+          retrieveT += dt * (1.28 * reel.reelSpeed);
+          crankAngle += dt * 18 * reel.reelSpeed;
+          sfx.tick(false);
+          lineEntry.dist = Math.max(0.05, retrieveStartDist * (1 - retrieveT));
+          distVal.textContent = `${(lineEntry.dist * 42).toFixed(1)}m`;
+          if (Math.random() < dt * 10) addRipple(lineEntry.dist, lineEntry.lateral, 34);
+          if (retrieveT >= 1) {
+            startCooldown(cooldownReason || '整理线组', cooldownDur || 1.6);
+          }
+        } else if (state === 'COOLDOWN') {
+          cooldownTimer -= dt;
+          actionBtn.textContent = `${cooldownReason} ${Math.max(0.1, cooldownTimer).toFixed(1)}s`;
+          if (cooldownTimer <= 0) {
+            state = 'IDLE';
+            cooldownTimer = 0;
+            updateControlsUI();
+          }
+        } else if (state === 'REELING' && activeFish) {
+          const rod = getGear('rod');
+          const reel = getGear('reel');
+          const line = getGear('line');
+          const sp = activeFish.sp;
+
+          moodSwitchTimer -= dt;
+          if (moodSwitchTimer <= 0) {
+            fishFighting = !fishFighting;
+            moodSwitchTimer = fishFighting
+              ? randRange(sp.fightDur[0], sp.fightDur[1])
+              : randRange(sp.restDur[0], sp.restDur[1]);
+            if (fishFighting) {
+              vibrate([38, 30, 48]);
+              const pt = projectWater(lineEntry.dist, lineEntry.lateral);
+              addSplashAtScreen(pt.x, pt.y, 12, 0.92);
+              addRipple(lineEntry.dist, lineEntry.lateral, 58, 'rgba(252,165,165,0.82)');
+              if (Math.random() < sp.breachChance) breachTimer = 0.56;
+            }
+          }
+
+          if (isHolding) {
+            crankAngle += dt * (fishFighting ? 9 : 19) * reel.reelSpeed;
+            sfx.tick(fishFighting);
+            const pullGain = (fishFighting ? 8 : 28) * reel.reelSpeed;
+            reelProgress += pullGain * dt;
+            const tGain = (fishFighting ? 62 * sp.fightPower : 21 * sp.fightPower) * rod.tensionResist;
+            tension += tGain * dt;
+            if (Math.random() < dt * (fishFighting ? 12 : 5)) {
+              addRipple(lineEntry.dist, lineEntry.lateral, 44);
+            }
+          } else {
+            const driftBack = fishFighting ? 8.5 * sp.fightPower : 2.2;
+            reelProgress -= driftBack * dt;
+            const cool = (fishFighting ? 24 : 46) * reel.coolSpeed * line.tensionRelief;
+            tension -= cool * dt;
+          }
+
+          tension = Math.max(0, Math.min(100, tension));
+          reelProgress = Math.max(0, Math.min(100, reelProgress));
+
+          lineEntry.dist = Math.max(0.06, lineEntry.targetDist * (1 - reelProgress / 108));
+          const fightSway = fishFighting ? Math.sin(time * 5.2) * 0.24 : Math.sin(time * 2.0) * 0.08;
+          lineEntry.lateral += (fightSway - lineEntry.lateral) * Math.min(1, dt * 4.5);
+
+          const curDistM = (lineEntry.dist * 42).toFixed(1);
+          distVal.textContent = `${curDistM}m`;
+          progressBar.style.width = `${reelProgress.toFixed(1)}%`;
+          progressPct.textContent = `${curDistM}m · ${Math.round(reelProgress)}%`;
+          tensionBar.style.width = `${tension.toFixed(1)}%`;
+          tensionPct.textContent = `${Math.round(tension)}%`;
+
+          if (fishFighting) {
+            fishMoodBadge.className = 'fish-mood fight';
+            fishMoodBadge.textContent = '暴冲挣扎 · 松手卸力!';
+          } else {
+            fishMoodBadge.className = 'fish-mood rest';
+            fishMoodBadge.textContent = '疲惫中 · 按住收线!';
+          }
+
+          if (tension >= 97) {
+            snapTimer += dt;
+            screenShake = 4;
+            if (snapTimer > line.snapTolerance) {
+              failLine('鱼线被拉断了！升级更强鱼线或在挣扎时松开');
+              return;
+            }
+          } else {
+            snapTimer = Math.max(0, snapTimer - dt * 1.6);
+          }
+
+          if (reelProgress <= 0) {
+            failLine('鱼儿脱钩逃走了~');
+            return;
+          }
+
+          if (reelProgress >= 100) {
+            finishCatch();
+          }
+        }
+      }
+
+      // ---------- Scene Rendering ----------
+      function draw() {
+        const sc = getScene();
+        const m = MOODS[save.moodIdx];
+        const pal = sc.envPalette[m.id];
+
+        ctx.save();
+        if (screenShake > 0.2) {
+          ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+        }
+
+        // 1. Sky
+        const skyG = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyG.addColorStop(0, pal.sky[0]);
+        skyG.addColorStop(0.58, pal.sky[1]);
+        skyG.addColorStop(1, pal.sky[2]);
+        ctx.fillStyle = skyG;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        // Sun
+        const sx = W * (m.id === 'sunset' ? 0.52 : 0.62);
+        const sy = horizonY * (m.id === 'sunset' ? 0.72 : (m.id === 'morning' ? 0.52 : 0.36));
+        const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 140);
+        sg.addColorStop(0, '#fff7ed');
+        sg.addColorStop(0.24, m.id === 'sunset' ? 'rgba(251,146,60,0.45)' : 'rgba(254,240,138,0.4)');
+        sg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(sx, sy, 140, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath(); ctx.arc(sx, sy, 22, 0, Math.PI * 2); ctx.fill();
+
+        // Clouds
+        ctx.fillStyle = m.id === 'sunset' ? 'rgba(254,215,170,0.6)' : 'rgba(255,255,255,0.78)';
+        for (const c of clouds) {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.scale(c.s, c.s * 0.6);
+          ctx.beginPath();
+          ctx.arc(0, 0, 32, 0, Math.PI * 2);
+          ctx.arc(28, -10, 36, 0, Math.PI * 2);
+          ctx.arc(62, 0, 26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Scene-specific backdrop
+        if (sc.id === 'lake') {
+          ctx.fillStyle = pal.mtn1;
+          ctx.beginPath();
+          ctx.moveTo(0, horizonY); ctx.lineTo(0, horizonY - 46);
+          ctx.quadraticCurveTo(W * 0.16, horizonY - 110, W * 0.34, horizonY - 52);
+          ctx.quadraticCurveTo(W * 0.56, horizonY - 125, W * 0.78, horizonY - 60);
+          ctx.quadraticCurveTo(W * 0.92, horizonY - 96, W, horizonY - 44);
+          ctx.lineTo(W, horizonY); ctx.closePath(); ctx.fill();
+
+          ctx.fillStyle = pal.shore;
+          ctx.fillRect(0, horizonY - 6, W, 8);
+          for (let x = 0; x < W; x += 26) {
+            const th = 12 + ((x * 13) % 16);
+            ctx.beginPath(); ctx.moveTo(x, horizonY); ctx.lineTo(x + 8, horizonY - th); ctx.lineTo(x + 16, horizonY); ctx.closePath(); ctx.fill();
+          }
+        } else if (sc.id === 'river') {
+          // Steep alpine rocky canyon ridges
+          ctx.fillStyle = pal.mtn1;
+          ctx.beginPath();
+          ctx.moveTo(0, horizonY); ctx.lineTo(0, horizonY - 135);
+          ctx.lineTo(W * 0.22, horizonY - 72);
+          ctx.lineTo(W * 0.38, horizonY - 118);
+          ctx.lineTo(W * 0.52, horizonY - 46);
+          ctx.lineTo(W * 0.72, horizonY - 126);
+          ctx.lineTo(W * 0.88, horizonY - 82);
+          ctx.lineTo(W, horizonY - 142);
+          ctx.lineTo(W, horizonY); ctx.closePath(); ctx.fill();
+
+          ctx.fillStyle = pal.shore;
+          for (let x = 0; x < W; x += 20) {
+            const th = 18 + ((x * 19) % 24);
+            ctx.beginPath(); ctx.moveTo(x, horizonY); ctx.lineTo(x + 7, horizonY - th); ctx.lineTo(x + 14, horizonY); ctx.closePath(); ctx.fill();
+          }
+        } else {
+          // Open ocean horizon with distant rocky headland & tiny lighthouse
+          ctx.fillStyle = pal.mtn2;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.68, horizonY);
+          ctx.quadraticCurveTo(W * 0.8, horizonY - 58, W * 0.94, horizonY - 38);
+          ctx.lineTo(W, horizonY - 32);
+          ctx.lineTo(W, horizonY); ctx.closePath(); ctx.fill();
+
+          // Tiny lighthouse silhouette
+          const lx = W * 0.81, ly = horizonY - 52;
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(lx - 3, ly - 18, 6, 18);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(lx - 4, ly - 22, 8, 4);
+        }
+
+        // 2. Perspective Water Surface
+        const wG = ctx.createLinearGradient(0, horizonY, 0, H);
+        wG.addColorStop(0, pal.waterFar);
+        wG.addColorStop(0.28, pal.waterMid);
+        wG.addColorStop(1, pal.waterNear);
+        ctx.fillStyle = wG;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        // Animated perspective wave / current streaks
+        const bands = sc.id === 'river' ? 28 : 22;
+        for (let i = 0; i < bands; i++) {
+          const t = i / bands;
+          const y = horizonY + Math.pow(t, 1.7) * (H - horizonY);
+          const alpha = (sc.id === 'river' ? 0.14 : 0.08) + t * 0.16;
+          ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+          ctx.lineWidth = 0.8 + t * (sc.id === 'river' ? 2.8 : 2.2);
+          const shift = sc.id === 'river'
+            ? ((time * 90 * (0.4 + t) + i * 65) % (W + 120)) - 60
+            : Math.sin(time * (1.2 + t * 0.9) * sc.flowSpeed + i * 1.4) * (12 + t * 18);
+          ctx.beginPath();
+          const segs = 6;
+          for (let s = 0; s < segs; s++) {
+            const x1 = (sc.id === 'river' ? (s * (W / segs) + shift) % W : (s / segs) * W + shift + ((i * 57) % 45));
+            const len = (24 + t * 92) * (0.6 + ((s + i) % 3) * 0.25);
+            ctx.moveTo(x1, y); ctx.lineTo(x1 + len, y);
+          }
+          ctx.stroke();
+        }
+
+        // Sun reflection shimmer path
+        ctx.fillStyle = pal.glint;
+        for (let i = 0; i < 24; i++) {
+          const t = i / 24;
+          const y = horizonY + 4 + Math.pow(t, 1.65) * (H - horizonY - 20);
+          const halfW = (10 + t * 72) * (0.65 + Math.sin(time * 2.8 + i * 1.3) * 0.35);
+          ctx.globalAlpha = (1 - t * 0.55) * 0.45;
+          ctx.fillRect(sx - halfW + Math.sin(time * 2 + i) * 10, y, halfW * 2, 1.6 + t * 4.5);
+        }
+        ctx.globalAlpha = 1;
+
+        // Ripples on perspective plane
+        for (const r of ripples) {
+          const pt = projectWater(r.dist, r.lateral);
+          ctx.save();
+          ctx.strokeStyle = r.color;
+          ctx.globalAlpha = r.alpha;
+          ctx.lineWidth = 1.4 + pt.scale;
+          ctx.beginPath();
+          ctx.ellipse(pt.x, pt.y, r.r * pt.scale, r.r * 0.26 * pt.scale, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 3. Foreground edge (Wood pier / River rocks / Coastal reef)
+        drawForegroundEdge(sc);
+
+        // 4. Fish breach splash during fight
+        if (state === 'REELING' && activeFish && breachTimer > 0) {
+          const pt = projectWater(lineEntry.dist, lineEntry.lateral);
+          const jump = Math.sin((breachTimer / 0.56) * Math.PI) * 34 * pt.scale;
+          ctx.save();
+          ctx.translate(pt.x, pt.y - jump);
+          ctx.rotate(-0.35);
+          drawFishGraphic(ctx, activeFish.sp, Math.max(0.45, pt.scale * 0.9), Math.sin(time * 24) * 0.35, false);
+          ctx.restore();
+        }
+
+        // 5. Direct Fishing Line (NO BOBBER!)
+        const rodGeo = getRodGeometry();
+        const lineCol = state === 'REELING'
+          ? (tension > 78 ? '#f87171' : (tension > 52 ? '#fde047' : getGear('line').color))
+          : getGear('line').color;
+
+        if (state === 'IDLE' || state === 'CHARGING' || state === 'COOLDOWN') {
+          const hx = rodGeo.tipX + Math.sin(time * 1.9) * 3;
+          const hy = rodGeo.tipY + (state === 'COOLDOWN' ? 24 : 34);
+          drawCurvedLine(rodGeo.tipX, rodGeo.tipY, hx, hy, 0, lineCol, 1.4);
+          drawSubmergedLure(hx, hy, 0.72);
+        } else if (state === 'CASTING') {
+          const t = lineEntry.castT;
+          const endPt = projectWater(lineEntry.targetDist, lineEntry.lateral);
+          const apexY = Math.min(lineEntry.castStartY, endPt.y) - (92 + charge * 90);
+          const midX = (lineEntry.castStartX + endPt.x) * 0.5;
+
+          // Subtle parabolic flight trail
+          if (t > 0.22) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([5, 7]);
+            ctx.beginPath();
+            ctx.moveTo(lineEntry.castStartX, lineEntry.castStartY);
+            ctx.quadraticCurveTo(midX, apexY, lineEntry.castScreenX, lineEntry.castScreenY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Dynamic unrolling loop line between rod tip and flying lure
+          const loopBulge = t < 0.35 ? -28 : (1 - t) * 44;
+          drawCurvedLine(rodGeo.tipX, rodGeo.tipY, lineEntry.castScreenX, lineEntry.castScreenY, loopBulge, lineCol, 1.5);
+          // Subtle flying speed streak on the lure
+          drawSubmergedLure(lineEntry.castScreenX, lineEntry.castScreenY, Math.max(0.45, 0.78 - t * 0.32));
+        } else if (state === 'WAITING' || state === 'BITE' || state === 'REELING' || state === 'RETRIEVING') {
+          const pt = projectWater(lineEntry.dist, lineEntry.lateral);
+          const sag = state === 'REELING' ? (isHolding ? 1.5 : 16) : (state === 'BITE' ? 2 : 22);
+          drawCurvedLine(rodGeo.tipX, rodGeo.tipY, pt.x, pt.y, sag, lineCol, state === 'REELING' ? 2.0 : 1.5);
+          // Subtle water entry glint ring (no bobber!)
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,255,255,0.72)';
+          ctx.beginPath();
+          ctx.ellipse(pt.x, pt.y, 4.5 * pt.scale, 1.8 * pt.scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 6. Cast Power Gauge
+        if (state === 'CHARGING') {
+          const ax = W * 0.5;
+          const ay = horizonY + (H - horizonY) * 0.25;
+          const barW = 148, barH = 12;
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.beginPath(); ctx.roundRect(ax - barW / 2, ay, barW, barH, 6); ctx.fill();
+          const g = ctx.createLinearGradient(ax - barW / 2, 0, ax + barW / 2, 0);
+          g.addColorStop(0, '#38bdf8'); g.addColorStop(0.6, '#22c55e'); g.addColorStop(1, '#f59e0b');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.roundRect(ax - barW / 2 + 2, ay + 2, (barW - 4) * charge, barH - 4, 4); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+          const estDist = ((0.28 + charge * 0.56) * getGear('rod').castBoost * 42).toFixed(0);
+          ctx.fillText(`蓄力 ${Math.round(charge * 100)}% · 预计 ${estDist}m`, ax, ay - 8);
+          ctx.restore();
+        }
+
+        // 7. Reeds only on lake
+        if (sc.id === 'lake') drawForegroundReeds();
+
+        // 8. First-Person Rod with High-Visibility Fluorescent Sighter Tip
+        drawFirstPersonRod(rodGeo);
+
+        // 9. Particles & Text Bursts
+        for (const p of particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (p.kind === 'drop') {
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.font = '900 24px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(15,23,42,0.88)';
+            ctx.strokeText(p.text, p.x, p.y);
+            ctx.fillStyle = p.color;
+            ctx.fillText(p.text, p.x, p.y);
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawForegroundEdge(sc) {
+        if (sc.dockStyle === 'wood') {
+          const dy = H - 36;
+          ctx.fillStyle = 'rgba(69, 26, 3, 0.86)';
+          ctx.beginPath();
+          ctx.moveTo(0, H); ctx.lineTo(W * 0.08, dy); ctx.lineTo(W * 0.92, dy); ctx.lineTo(W, H);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(30, 10, 2, 0.65)';
+          ctx.lineWidth = 2;
+          for (let i = 1; i <= 5; i++) {
+            const frac = i / 6;
+            ctx.beginPath();
+            ctx.moveTo(W * (0.08 + frac * 0.84), dy);
+            ctx.lineTo(W * frac, H);
+            ctx.stroke();
+          }
+        } else {
+          // River stones or coastal rocky reef edge
+          ctx.fillStyle = sc.dockStyle === 'rock' ? '#3f3f46' : '#1e293b';
+          for (let x = -20; x < W + 40; x += 64) {
+            const r = 34 + ((x * 13) % 24);
+            ctx.beginPath();
+            ctx.ellipse(x, H + 8, r * 1.4, r * 0.9, 0, Math.PI, 0);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawForegroundReeds() {
+        ctx.lineCap = 'round';
+        leftReeds.forEach((r, i) => {
+          const bx = r.ox, by = H + 8;
+          const sw = Math.sin(time * 1.45 + r.phase) * 14;
+          const tx = bx + r.h * r.lean + sw, ty = by - r.h;
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(20, 83, 45, 0.88)' : 'rgba(22, 101, 52, 0.78)';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + sw * 0.4, by - r.h * 0.5, tx, ty); ctx.stroke();
+          if (i % 3 === 1) {
+            ctx.fillStyle = 'rgba(120, 53, 15, 0.92)';
+            ctx.beginPath(); ctx.ellipse(tx, ty + 14, 5, 16, r.lean * 0.8, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+        rightReeds.forEach((r, i) => {
+          const bx = W - r.ox, by = H + 8;
+          const sw = Math.sin(time * 1.35 + r.phase) * 12;
+          const tx = bx + r.h * r.lean + sw, ty = by - r.h;
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(20, 83, 45, 0.84)' : 'rgba(22, 101, 52, 0.72)';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + sw * 0.4, by - r.h * 0.5, tx, ty); ctx.stroke();
+        });
+      }
+
+      function drawFirstPersonRod(g) {
+        const rod = getGear('rod');
+        const reel = getGear('reel');
+
+        // 1. Draw cubic Bezier tapered rod blank with model-specific finish & grips
+        const segs = 28;
+        for (let i = 0; i < segs; i++) {
+          const t0 = i / segs, t1 = (i + 1) / segs;
+          const x0 = cubicPt(g.handX, g.c1x, g.c2x, g.tipX, t0);
+          const y0 = cubicPt(g.handY, g.c1y, g.c2y, g.tipY, t0);
+          const x1 = cubicPt(g.handX, g.c1x, g.c2x, g.tipX, t1);
+          const y1 = cubicPt(g.handY, g.c1y, g.c2y, g.tipY, t1);
+          const width = (1 - t0 * 0.78) * (rod.id === 'rod_mh' ? 19.5 : (rod.id === 'rod_m' ? 18 : 16.5));
+
+          let color = rod.blankColor;
+          if (t0 < 0.25) {
+            if (rod.id === 'rod_ul') color = (t0 > 0.11 && t0 < 0.15) ? '#3f3f46' : '#18181b';
+            else if (rod.id === 'rod_l') color = '#d4a373';
+            else if (rod.id === 'rod_m') color = (t0 > 0.12 && t0 < 0.16) ? '#4c1d95' : '#c68b59';
+            else color = (t0 > 0.12 && t0 < 0.17) ? '#d97706' : '#a47148';
+          } else if (t0 >= 0.85) {
+            color = '#ff5722'; // fluorescent red-orange sighter tip
+          }
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+
+          // Distinct blank patterns per purchased rod!
+          if (t0 >= 0.25 && t0 < 0.85) {
+            if (rod.id === 'rod_mh' && i % 2 === 0) {
+              // Golden spiral carbon wrap
+              ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+              ctx.lineWidth = Math.max(1.4, width * 0.28);
+              ctx.beginPath(); ctx.moveTo(x0 - 2, y0 + 2); ctx.lineTo(x1 + 2, y1 - 2); ctx.stroke();
+            } else if (rod.id === 'rod_m' && i % 3 === 0) {
+              // Cross-carbon shimmer band
+              ctx.strokeStyle = 'rgba(196, 181, 253, 0.45)';
+              ctx.lineWidth = Math.max(1.2, width * 0.22);
+              ctx.beginPath(); ctx.moveTo(x0 - 1.5, y0); ctx.lineTo(x1 + 1.5, y1); ctx.stroke();
+            } else if (rod.id === 'rod_l') {
+              // Sleek sapphire metallic highlight
+              ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
+              ctx.lineWidth = Math.max(1, width * 0.24);
+              ctx.beginPath(); ctx.moveTo(x0 - 1.5, y0 - 1.5); ctx.lineTo(x1 - 1.5, y1 - 1.5); ctx.stroke();
+            } else {
+              ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+              ctx.lineWidth = Math.max(1, width * 0.18);
+              ctx.beginPath(); ctx.moveTo(x0 - 1, y0 - 1); ctx.lineTo(x1 - 1, y1 - 1); ctx.stroke();
+            }
+          }
+        }
+
+        // Glow tip bead
+        ctx.save();
+        ctx.fillStyle = state === 'BITE' ? '#fde047' : '#ff7043';
+        ctx.beginPath(); ctx.arc(g.tipX, g.tipY, 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // 2. Guide rings (Fuji K-style angled frames on MH rod!)
+        [0.36, 0.50, 0.64, 0.77, 0.89, 0.99].forEach(t => {
+          const gx = cubicPt(g.handX, g.c1x, g.c2x, g.tipX, t);
+          const gy = cubicPt(g.handY, g.c1y, g.c2y, g.tipY, t);
+          const r = 10.5 * (1 - t * 0.68);
+          ctx.strokeStyle = rod.wrapColor;
+          ctx.lineWidth = rod.id === 'rod_mh' ? 3.2 : 2.5;
+          ctx.beginPath(); ctx.moveTo(gx - 3.5, gy); ctx.lineTo(gx + 3.5, gy); ctx.stroke();
+          ctx.strokeStyle = rod.id === 'rod_mh' ? '#fbbf24' : '#334155';
+          ctx.lineWidth = rod.id === 'rod_mh' ? 2.4 : 1.9;
+          if (rod.id === 'rod_mh') {
+            // Angled K-frame leg
+            ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx - r * 0.8, gy + r * 0.9); ctx.stroke();
+          }
+          ctx.beginPath(); ctx.arc(gx - r * 0.65, gy + r * 0.85, r * 0.55, 0, Math.PI * 2); ctx.stroke();
+        });
+
+        // 3. Spinning Reel (distinct CNC styling per tier!)
+        const rx = cubicPt(g.handX, g.c1x, g.c2x, g.tipX, 0.16);
+        const ry = cubicPt(g.handY, g.c1y, g.c2y, g.tipY, 0.16);
+        ctx.save();
+        ctx.translate(rx - 18, ry + 18);
+        const scaleR = reel.id === 'reel_4000' ? 1.18 : (reel.id === 'reel_3000' ? 1.08 : 1.0);
+        ctx.scale(scaleR, scaleR);
+
+        // Reel foot & housing
+        ctx.strokeStyle = reel.id === 'reel_4000' ? '#d97706' : reel.bodyColor;
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(18, -18); ctx.lineTo(0, -4); ctx.stroke();
+        ctx.fillStyle = reel.bodyColor;
+        ctx.beginPath(); ctx.roundRect(-18, -12, 34, 24, 8); ctx.fill();
+        if (reel.id === 'reel_4000' || reel.id === 'reel_3000') {
+          ctx.strokeStyle = reel.spoolColor; ctx.lineWidth = 1.6;
+          ctx.strokeRect(-15, -9, 28, 18);
+        }
+
+        // Spool with wound line & anodized trim
+        ctx.fillStyle = reel.spoolColor;
+        ctx.beginPath(); ctx.ellipse(-16, 2, 11.5, 14.5, -0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = getGear('line').color; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(-16, 2, 7.5, 0, Math.PI * 2); ctx.stroke();
+        if (reel.id === 'reel_2500s' || reel.id === 'reel_3000' || reel.id === 'reel_4000') {
+          // Ported spool slots
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-19, -8, 2, 4);
+          ctx.fillRect(-15, -8, 2, 4);
+        }
+
+        // Rotating crank handle + model-specific knob
+        const hx = Math.cos(crankAngle) * 20, hy = Math.sin(crankAngle) * 20;
+        ctx.strokeStyle = reel.id === 'reel_4000' ? '#fbbf24' : '#e2e8f0';
+        ctx.lineWidth = reel.id === 'reel_4000' ? 4.8 : 4;
+        ctx.beginPath(); ctx.moveTo(4, 2); ctx.lineTo(4 + hx, 2 + hy); ctx.stroke();
+        if (reel.id === 'reel_4000' || reel.id === 'reel_3000') {
+          // Oversized T-bar / EVA power knob
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.roundRect(4 + hx - 8, 2 + hy - 5, 16, 10, 4); ctx.fill();
+        } else {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(4 + hx, 2 + hy, 5.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawCurvedLine(x1, y1, x2, y2, sag, color, lw) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo((x1 + x2) * 0.5, (y1 + y2) * 0.5 + sag, x2, y2);
+        ctx.stroke();
+      }
+
+      function drawSubmergedLure(x, y, scale) {
+        const bait = getGear('bait');
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        if (bait.lureKind === 'worm') {
+          ctx.strokeStyle = bait.lureColor; ctx.lineWidth = 4; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-6, -4); ctx.quadraticCurveTo(6, 2, -2, 8); ctx.stroke();
+        } else if (bait.lureKind === 'grain') {
+          ctx.fillStyle = bait.lureColor;
+          ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 4, 0.3, 0, Math.PI * 2); ctx.fill();
+        } else if (bait.lureKind === 'minnow') {
+          ctx.fillStyle = bait.lureColor;
+          ctx.beginPath(); ctx.ellipse(0, 0, 11, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (bait.lureKind === 'spoon') {
+          ctx.fillStyle = bait.lureColor;
+          ctx.beginPath(); ctx.ellipse(0, 0, 9, 4.8, Math.sin(time * 9) * 0.4, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = bait.lureColor;
+          ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // ---------- Boot ----------
+      updateHUD();
+      updateControlsUI();
+      window.addEventListener('load', () => {
+        resize();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
